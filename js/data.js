@@ -43,7 +43,7 @@ export const UNITS = [
   U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true},'Nữ hoàng pudding tí hon, ném kẹo tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
   U(22,'Khổng Lồ','SR','splash','#ff5a5a',190,40,1.9,4.4,{r:2.2,air:false},'Dậm đất cực đau ở tầm gần.'),
   U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
-  U(24,'Cung Thủ','R','single','#e0554a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
+  U(24,'Cung Thủ','R','single','#6fbf4a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
   U(25,'Bong Bóng','R','splash','#79d4ff',110,5,1.1,5.2,{r:1.6,slow:.3,slowT:1.6},'Bong bóng làm chậm 30%.'),
   U(26,'Tuyết Sơn','SR','splash','#a9d8ff',180,14,1.4,5.8,{r:2,slow:.4,slowT:2},'Bão tuyết làm chậm 40%.'),
   U(27,'Vang Vọng','SSR','line','#9fc4ff',260,34,.9,6.5,{},'Sóng âm liên tục xuyên hàng quái.'),
