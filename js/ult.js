@@ -1,6 +1,8 @@
 // Tuyệt chiêu của mọi nhân vật, trừ 4 con hỗ trợ (7, 16, 21, 36). m: hệ số nhân với sát thương hiện tại, cd: giây hồi chiêu (dùng chung cho mọi bản của cùng nhân vật).
 const boss = e => e.k.boss, stun = (e, t) => { e.stunT = Math.max(e.stunT, boss(e) ? t / 2 : t); e.immune = e.stunT + 1.5; };
 const near = (list, c, r) => list.filter(e => Math.hypot(e.x - c.x, e.z - c.z) <= r);
+// Long Mạch Thức Tỉnh (34), tính bằng giây từ lúc bấm: vòng ma pháp hiện, cột đá trồi, tay giáng xuống (lúc này mới gây sát thương)
+export const NHIP = { vong: .4, cot: 1.0, giang: 2.0 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Chém 10 nhát liên tiếp vào con quái nhiều máu nhất, mỗi nhát gấp 2 sát thương.',
         run: (s, u, D, all, c) => { for (let i = 0; i < 10; i++) s.after(.25 + i * .08, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); }); } },
@@ -22,8 +24,8 @@ export const ULT = {
   32: { name: 'Mặt Trời Giáng Thế', cd: 60, m: 12, tint: '#ffb020', desc: 'Thả mặt trời xuống giữa đàn quái: gấp 12 sát thương ở tâm nổ, gấp 4 ở phần còn lại của bản đồ.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; s.after(.9, () => s.alive().forEach(e => s.hit(e, D * (Math.hypot(e.x - p.x, e.z - p.z) < 14 ? 12 : 4), u))); } },
   33: { name: 'Vũ Điệu Song Sinh', cd: 40, tint: '#6a1f4c', always: true, desc: 'Mọi Song Sinh trên bản đồ đánh nhanh gấp 3 trong 10 giây.', run: (s, u) => s.units.forEach(o => { if (o.id === 33) { o.frenzy = 10; o.t = 0; } }) },
-  34: { name: 'Đại Địa Chấn', cd: 50, m: 6, tint: '#4a3418', desc: 'Cả bản đồ rung chuyển: gấp 6 sát thương và choáng 2 giây mọi quái dưới đất.',
-        run: (s, u, D, all) => all.filter(e => !e.k.fly).forEach(e => s.after(.4, () => { s.hit(e, D * 6, u); stun(e, 2); })) },
+  34: { name: 'Long Mạch Thức Tỉnh', cd: 50, m: 6, tint: '#7a4a10', desc: 'Cột đá trồi lên từ lòng đất rồi nổ tung cả bản đồ: gấp 6 sát thương và choáng 2 giây mọi quái dưới đất (trùm 1 giây).',
+        run: (s, u, D) => { u.t = Math.max(u.t || 0, NHIP.giang + 1.9); s.after(NHIP.giang, () => s.alive().filter(e => !e.k.fly).forEach(e => { s.hit(e, D * 6, u); if (!e.dead) stun(e, 2); })); } }, // chờ vụ nổ tan hẳn mới đánh thường lại
   35: { name: 'Hố Đen Tận Thế', cd: 60, m: 9, tint: '#0c0218', desc: 'Hút quái trong vùng rộng vào một điểm rồi nổ, gấp 9 sát thương.',
         run: (s, u, D, all, c) => { const d = c.d; near(all, c, 20).forEach(e => { s.pull(e, boss(e) ? e.d : d, 1.3); s.after(1.3, () => s.hit(e, D * 9, u)); }); } },
   1:  { name: 'Bão Thần Cuồng Nộ', cd: 40, m: 5, tint: '#24492f', desc: 'Gọi một cơn bão: gấp 5 sát thương trong vùng rộng và đẩy lùi quái một chút.',

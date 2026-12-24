@@ -53,7 +53,7 @@ export const UNITS = [
   U(31,'Dạ Nguyệt','UR','splash','#7a55d6',450,70,1.4,6.8,{r:2.6,dot:35,dotT:3},'Bóng đêm nuốt chửng, để lại độc.'),
   U(32,'Thái Dương','UR','chain','#ffd75e',460,95,1.1,7,{n:7},'Tia nắng lan qua 7 mục tiêu.'),
   U(33,'Song Sinh','SSR','single','#ff5a6e',250,34,.55,6,{},'Hai anh em thay nhau ra đòn.'),
-  U(34,'Địa Chấn','SSR','splash','#7ea84a',280,72,1.8,5.6,{r:2.8,air:false},'Động đất diện rộng, không trúng quái bay.'),
+  U(34,'Trấn Nguyên','SSR','splash','#7ea84a',280,72,1.8,5.6,{r:2.8,air:false},'Động đất diện rộng, không trúng quái bay.'),
   U(35,'Hư Không','UR','splash','#a13dff',470,110,1.8,6.5,{r:2.4,exec:.15},'Hố đen xóa quái thường dưới 15% máu.'),
   U(36,'Hy Vọng','UR','support','#ffb3d9',420,0,1,6.5,{buff:.35,haste:.15},'Tăng 35% sát thương, 15% tốc đánh.'),
 ];

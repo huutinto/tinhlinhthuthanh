@@ -1,6 +1,7 @@
-// Model Địa Chấn (id 34): thần địa chấn, áo choàng đen nâu kem, vòng hào quang vàng, tinh thể đá bay quanh.
+// Model Trấn Nguyên (id 34): thần địa chấn, áo choàng đen nâu kem, vòng hào quang vàng, tinh thể đá bay quanh.
 // Khối đầu và chiều cao thân bằng Cung Thủ. Khớp riêng: "halo" hào quang, "cape" áo choàng và dải lụa, "rocks" đá bay.
 import * as THREE from 'three';
+import { NHIP } from './ult.js';
 export const PIVOT34 = { body: [0, 0, 0], head: [0, 2.32, 0], la: [-.7, 2.06, 0], ra: [.7, 2.06, 0], ll: [-.25, 1, 0], rl: [.25, 1, 0], halo: [0, .62, -.46, 'head'], cape: [0, 2.16, -.3], rocks: [0, 0, 0], orb1: [0, 1.0, 0], orb2: [0, 2.0, 0], dust: [0, 0, 0] };
 // hào quang SSR: hai vòng đá phát sáng bay ngược chiều nhau [góc, bán kính, cao, cỡ]
 const ORB = { orb1: [[0, 1.85, 0, .42], [1.26, 1.95, .16, .28], [2.5, 1.82, -.1, .38], [3.8, 1.96, .12, .3], [5.05, 1.86, -.04, .36]], orb2: [[.5, 1.66, .1, .32], [2.6, 1.6, -.08, .25], [4.7, 1.68, .04, .34]] };
@@ -95,4 +96,11 @@ export function bay34(J, t, a) {
   J.orb1.rotation.set(.1, t * .95, 0, 'XYZ'); J.orb2.rotation.set(-.13, -t * 1.25, .08, 'XYZ'); J.orb1.position.y = 1.0 + Math.sin(t * 1.5) * .08; J.orb2.position.y = 2.0 + Math.sin(t * 1.2 + 1) * .08; const k = 1 + a * .22; J.orb1.scale.set(k, 1, k); J.orb2.scale.set(k, 1, k);
   if (!J.bui) return; J.nut.opacity = .72 + Math.sin(t * 2.4) * .22;
   for (let i = 0; i < J.bui.count; i++) { const u = (t * (.16 + i % 5 * .025) + i * .381) % 1, b = i * 2.4 + t * .5, r = 1.0 + i % 4 * .2 - u * .25; J.bui.setXYZ(i, Math.sin(b) * r, u * 3.5, Math.cos(b) * r); } J.bui.needsUpdate = true;
+}
+// dáng tuyệt chiêu: giơ tay, bay lên khỏi mặt đất, rồi giáng tay xuống. t: giây từ lúc bấm, trả về false khi xong
+export function ult34(J, t) {
+  const S = NHIP.giang, c = x => Math.max(0, Math.min(1, x)), e = x => x * x * (3 - 2 * x), up = e(c(t / .55)), hit = c((t - S + .1) / .13), back = e(c((t - S - .55) / .4)), w = (1 - hit) * up, mix = (a, b, k) => a + (b - a) * k;
+  if (back >= 1) return false; const down = hit * (1 - back);
+  J.ra.rotation.x = mix(J.ra.rotation.x, -3.0 + Math.sin(t * 9) * .05, w) * (1 - down) + -.55 * down; J.ra.rotation.z = mix(J.ra.rotation.z, .18, w); J.la.rotation.x = mix(J.la.rotation.x, -.5, w) * (1 - down) + -.35 * down; J.la.rotation.z = mix(J.la.rotation.z, -.75, Math.max(w, down));
+  J.body.position.y += w * 1.5; J.body.rotation.x = -.1 * w + .24 * down; J.head.rotation.x = -.22 * w + .1 * down; for (const j of ['orb1', 'orb2']) J[j].scale.set(1, 1, 1); J.cape.rotation.x += .35 * w; return true;
 }
