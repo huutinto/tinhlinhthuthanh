@@ -121,7 +121,8 @@ export class Sim {
     const d = u.d, up = UP_DMG[level - 1], star = 1 + .12 * (this.P[u.o]?.stars[u.id] || 0), supp = 1 + .3 * (level - 1);
     return {
       dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)),
-      buff: (d.buff || 0) * supp * star, haste: (d.haste || 0) * supp * star,
+      buff: (d.buff || 0) * (d.even ? level : supp) * star,   // even: mỗi cấp cộng đều một nấc
+       haste: (d.haste || 0) * supp * star,
       gold: Math.round((d.gold || 0) * (1 + .6 * (level - 1)) * star),
     };
   }

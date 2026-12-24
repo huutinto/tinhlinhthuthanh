@@ -13,9 +13,27 @@ const ease = k => 1 - (1 - k) ** 3, hump = k => Math.sin(k * PI);
 
 let dotTex; const dot = () => { if (dotTex) return dotTex; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return dotTex = new THREE.CanvasTexture(c); };
 
+// Kẹo 3D bóng: kẹo mút xoắn, kẹo gói sọc, sao, tim, kẹo dẻo phủ đường. Dựng một lần rồi dùng lại.
+const SWEETS = (() => {
+  let kit; const phong = (color, map) => new THREE.MeshPhongMaterial({ color, map: map || null, shininess: 90, specular: '#ffffff', emissive: color, emissiveIntensity: map ? .12 : .28, emissiveMap: map || null });
+  const paint = fn => { const c = document.createElement('canvas'); c.width = c.height = 128; fn(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const swirl = (a, b, c) => paint(x => { x.fillStyle = a; x.fillRect(0, 0, 128, 128); for (let k = 0; k < 6; k++) { x.fillStyle = k % 2 ? b : c; x.beginPath(); x.moveTo(64, 64); for (let i = 0; i <= 30; i++) { const r = i * 2.3, t = k * 1.047 + i * .085; x.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r); } for (let i = 30; i >= 0; i--) { const r = i * 2.3, t = k * 1.047 + .52 + i * .085; x.lineTo(64 + Math.cos(t) * r, 64 + Math.sin(t) * r); } x.fill(); } });
+  const stripes = (a, b) => paint(x => { x.fillStyle = a; x.fillRect(0, 0, 128, 128); x.fillStyle = b; for (let i = -128; i < 256; i += 42) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 21, 0); x.lineTo(i + 85, 128); x.lineTo(i + 64, 128); x.fill(); } });
+  const sugar = c => paint(x => { x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 150; i++) x.fillRect(i * 47 % 128, i * 83 % 128, 2.5, 2.5); });
+  const solid = (fn, d) => { const s = new THREE.Shape(); fn(s); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 3, curveSegments: 10 }).center(); };
+  const make = () => {
+    const ball = new THREE.SphereGeometry(1, 20, 14), disc = new THREE.CylinderGeometry(1, 1, .42, 28).rotateX(PI / 2), rim = new THREE.TorusGeometry(1, .16, 8, 28), stick = new THREE.CylinderGeometry(.1, .1, 1.9, 8), bow = new THREE.CylinderGeometry(.12, .85, .95, 9, 1, false).rotateZ(PI / 2), white = phong('#ffffff'), gold = phong('#ffd257');
+    const star = solid(s => { for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? .48 : 1; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } }, .3), heart = solid(s => { s.moveTo(0, -.9); s.bezierCurveTo(-1.5, .1, -.95, 1.05, 0, .42); s.bezierCurveTo(.95, 1.05, 1.5, .1, 0, -.9); }, .3), drop = new THREE.LatheGeometry([[0, -.7], [.82, -.7], [.95, -.5], [.8, .1], [.5, .62], [.22, .82], [0, .86]].map(p => new THREE.Vector2(...p)), 18);
+    const G = (...l) => () => { const g = new THREE.Group(); for (const [geo, mat, x = 0, y = 0, z = 0, r = 0] of l) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = r; g.add(m); } return g; };
+    const pop = (a, b, c, edge) => { const t = phong('#ffffff', swirl(a, b, c)); return G([disc, t], [rim, phong(edge)], [stick, white, 0, -1.9]); }, wrap = (a, b, w) => { const t = phong('#ffffff', stripes(a, b)), p = phong(w); return G([ball, t], [bow, p, -1.35], [bow, p, 1.35, 0, 0, PI], [rim, gold, -.02]); };
+    return [pop('#ff5c93', '#ffffff', '#ff8fb6', '#ff4c86'), G([star, phong('#ffd23e')]), wrap('#ff6f9f', '#ffffff', '#ffc4d8'), G([heart, phong('#ff4f78')]), G([drop, phong('#ffffff', sugar('#5fd9b0'))]), pop('#6fe0c4', '#ffffff', '#ffd75e', '#3fc4a2'), wrap('#9b7bf0', '#ffe27a', '#d9ccff'), G([star, phong('#7fd4ff')]), G([drop, phong('#ffffff', sugar('#ff9a4a'))]), G([heart, phong('#b887ff')])];
+  };
+  return i => (kit ||= make())[i % 10]();
+})();
+
 export class Vfx {
   constructor(scene) { this.scene = scene; this.list = []; this.later = []; }
-  get busy() { return this.list.length > (this.big ? 620 : 300); }
+  get busy() { return this.list.length > (this.big ? 620 : 380); }
   // mảnh vụn dùng vật liệu chung, rẻ
   burst(p, color, n = 8, pow = 3) {
     if (this.busy) return;
@@ -53,6 +71,19 @@ export class Vfx {
   rainbow(c, r, to) {                 // cầu vồng mềm, mờ dần ở hai chân
     ['#ff6b7d', '#ffab5c', '#ffe26b', '#7fe39a', '#6cc4ff', '#a58bff'].forEach((col, i) => { const q = r - i * .95, g = new THREE.RingGeometry(q - .5, q + .5, 48, 1, 0, PI), p = g.attributes.position, C = [], k = new THREE.Color(col); for (let j = 0; j < p.count; j++) C.push(k.r, k.g, k.b, Math.min(1, p.getY(j) / r * 1.3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4));
       this.own(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, depthWrite: false })), 2.4, (m, k2) => { m.position.set(c.x, 0, c.z); m.rotation.y = Math.atan2(to.x, to.z); m.material.opacity = .75 * Math.min(1, k2 * 5) * Math.min(1, (1 - k2) * 3); }); });
+  }
+  // một viên kẹo 3D bay theo path(k), vừa bay vừa xoay, để lại bụi đường lấp lánh
+  candy(kind, T, path, s, end, dust) {
+    if (this.busy) { end?.(); return; } const m = SWEETS(kind), r0 = kind * 1.3; let tt = 0; this.scene.add(m);
+    const f = (k, dt) => { m.position.copy(path(k)); m.scale.setScalar(s * Math.min(1, k * 7) * Math.min(1, (1 - k) * 8) + .001); m.rotation.set(Math.sin(k * 5 + r0) * .35, r0 + k * T * 4.5, Math.sin(k * 6 + r0) * .45); if (dust && (tt += dt) > .05) { tt = 0; const q = m.position.clone(); this.add('octa', kind % 2 ? '#fff3b8' : '#ffffff', .5, o => o.position.copy(q), (o, j) => { o.position.y -= .01; o.rotation.y = j * 6; o.scale.set(.05, .2 * (1 - j), .05); }, 1); } };
+    f(0, 0); this.list.push({ m, t: 0, T, f, end });
+  }
+  // kẹo bay tới đồng đội, vỡ ra rồi ba viên kẹo nhỏ xoay quanh người trong lúc được tăng sức
+  sweeten(a, t) {
+    const up = 2.8 + a.distanceTo(t) * .16, n = Math.floor(Math.random() * 10); this.candy(n, .6, k => a.clone().lerp(t, k).add(V(0, hump(k) * up, 0)), .5, () => {
+      const g = V(t.x, 0, t.z); this.ring(g, 1.9, '#ff9ab5', .5); this.ring(g, 1.4, '#ffffff', .4); this.rise(g, 1, '#fff3b8', { n: 8, s: .13, h: 3.4, T: .9 });
+      for (let i = 0; i < 3; i++) this.candy([1, 3, 7, 4, 2, 9][(n + i * 2) % 6], 1.75, k => V(t.x + Math.cos(i * 2.094 + k * 7) * 1.4, 1.3 + k * 1.4 + Math.sin(k * 9 + i) * .15, t.z + Math.sin(i * 2.094 + k * 7) * 1.4), .27, null, true);
+      for (let i = 0; i < 2; i++) this.ribbon(1.1, .3, i ? '#ffffff' : '#ff6f98', .3, q => V(t.x + Math.cos(i * PI + q * 10) * .95, .3 + q * 3.4, t.z + Math.sin(i * PI + q * 10) * .95)); }, true);
   }
   brolly(x, z, color) {               // ô xanh thả nhẹ từ trên cao
     const f = (m, k) => { const y = 13 * (1 - ease(k)) + 2.4; return [x + Math.sin(k * 7) * .8, y, z, Math.sin(k * 7) * .2, Math.min(1, (1 - k) * 4)]; };
@@ -99,7 +130,7 @@ export class Vfx {
   ult(id, o, eye) { this.eye = eye; this.big = true; ULTFX[id]?.(this, o); this.wait(3.5, () => { this.big = false; }); }
   thunder(p) { const t = V(p.x, .2, p.z); this.bolt(V(p.x + rnd(-2, 2), 16, p.z), t, '#fff6a8', .7, 7, 1.6); this.bolt(V(p.x, 16, p.z), t, '#ffffff', .3, 7, 1); this.ring(p, 3.4, '#fff6a8', .4); this.burst(t, '#cfe4ff', 6, 6); }
   // nhân vật hỗ trợ: nhịp hào quang định kỳ và tia nối tới đồng đội được tăng sức
-  pulse(u, a, allies) { const f = AURA[u.id]; if (!f || this.list.length > 190) return; const p = V(u.x, .3, u.z); this.ring(p, u.d.range, u.d.color, 1, 'ring', .55); f(this, p, u.d.color, a); for (const t of allies) this.shoot(a, t, u.d.color, { s: .28, T: .45, arc: 1.6, trail: .22, end: () => this.rise(V(t.x, 0, t.z), 1, u.d.color, { n: 5, s: .18, h: 3, T: .8 }) }); }
+  pulse(u, a, allies) { const f = AURA[u.id]; if (!f || this.list.length > 190) return; const p = V(u.x, .3, u.z); this.ring(p, u.d.range, u.d.color, 1, 'ring', .55); f(this, p, u.d.color, a); if (u.id === 21) return allies.forEach((t, i) => this.wait(.12 + i * .08, () => this.sweeten(a, t))); for (const t of allies) this.shoot(a, t, u.d.color, { s: .28, T: .45, arc: 1.6, trail: .22, end: () => this.rise(V(t.x, 0, t.z), 1, u.d.color, { n: 5, s: .18, h: 3, T: .8 }) }); }
 }
 
 const CAST = {
@@ -148,7 +179,10 @@ const AURA = {
     for (let i = 0; i < 9; i++) { const o = i / 9 * 6.283, r0 = 1.6 + i % 3 * .7, h = 1.2 + i % 4 * .8, top = V(p.x, 5.2, p.z); F.add('ball', i % 3 ? '#ffe07a' : '#d8ff9a', 1.7, () => {}, (m, k) => { const q = Math.max(0, (k - .6) / .4), a = o + k * 5, r = r0 * Math.min(1, k * 4); m.position.set(p.x + Math.cos(a) * r, h + Math.sin(k * 9 + i) * .4, p.z + Math.sin(a) * r).lerp(top, ease(q)); m.scale.setScalar(.15 * (1 + Math.sin(k * 30 + i) * .35) * Math.min(1, (1 - k) * 9)); }, .95); }
     F.wait(1.6, () => { F.add('ball', '#fff3b8', .35, m => m.position.set(p.x, 5.2, p.z), (m, k) => { m.scale.setScalar(.3 + k * .9); m.material.opacity = 1 - k; }); F.rise(V(p.x, 0, p.z), .8, '#ffc22e', { n: 4, geo: 'hex', s: .4, h: 5.6, T: .7, spin: 9 }); }); },
   16: (F, p, c) => { for (let i = 0; i < 6; i++) F.wait(i * .1, () => F.note(p, i % 2 ? c : '#fff3d0')); },
-  21: (F, p) => ['#ff7fa3', '#ffffff', '#8fe3d0'].forEach((c, i) => F.rise(p, 1.9, c, { n: 5, geo: i === 1 ? 'box' : 'ball', s: .26, h: 3.6, T: 1.2 })),
+  21: (F, p, col, a) => { // vung kẹo mút: vòng kẹo xoắn lan trên cỏ, kẹo viên nảy tung lên
+    for (let k = 0; k < 6; k++) F.ribbon(.85, .85, k % 2 ? '#ffffff' : '#ff6f98', .3, q => { const r = .5 + q * 8.6, t = k * 1.047 + q * 4.6; return V(p.x + Math.cos(t) * r, .35 + hump(q) * .5, p.z + Math.sin(t) * r); }, .9, 20);
+    for (let i = 0; i < 10; i++) { const t = i * .628, r = 2 + i % 3 * 1.3; F.candy(i, 1.25, k => V(p.x + Math.cos(t) * r * ease(k), .5 + hump(k) * (3 + i % 3 * .8), p.z + Math.sin(t) * r * ease(k)), i % 5 ? .4 : .52); }
+    F.ring(p, 3, '#ffffff', .5); F.puff(V(p.x, 0, p.z), 1.8, '#ffd9e6', 5, .7, .3); },
   36: (F, p, c, a) => { F.pillar(p, 1.8, '#fff3c4', 12, 1.1, .4); F.add('hoop', '#ffd75e', 1.4, m => { m.rotation.x = PI / 2; }, (m, k) => { m.position.set(a.x, a.y + 2.4 + k * .4, a.z); m.scale.setScalar(1.3 * Math.min(1, k * 5)); m.material.opacity = 1 - k * k; }, 1); F.rise(p, 2.6, c, { n: 9, s: .22, h: 5, T: 1.4 }); F.rise(p, 2.2, '#ffe9a8', { n: 7, s: .18, h: 5, T: 1.4 }); },
 };
 // Tuyệt chiêu: o = { a: vị trí tung chiêu, c: tâm, foes, allies, W: nửa chiều rộng sân, dome: bán kính phủ sân }

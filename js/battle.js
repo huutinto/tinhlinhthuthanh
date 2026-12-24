@@ -107,7 +107,7 @@ export class View {
     if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
     for (const o of this.uv.values()) {
       o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
-      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } let turn = o.spin > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, a, o.side);
+      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } if (o.twirl > 0) { o.twirl = Math.max(0, o.twirl - gdt); const q = 1 - o.twirl / .95; o.body.rotation.y = o.face + (o.twirl ? q * q * (3 - 2 * q) * Math.PI * 2 : 0); } let turn = o.spin > 0 || o.twirl > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, a, o.side); if (o.twirl > 0 && o.J.bl) { const w = Math.sin((1 - o.twirl / .95) * Math.PI) * .5; o.J.bl.rotation.z -= w; o.J.br.rotation.z += w; }
     }
     const live = new Set();
     for (const e of this.sim.enemies) {
@@ -124,9 +124,10 @@ export class View {
     }
     for (const [id, o] of this.ev) if (!live.has(id)) { this.scene.remove(o.g); this.ev.delete(id); }
     for (const u of this.sim.units) if (u.d.kind === 'support' || u.d.kind === 'farm' && this.demo) {
-      if ((u.aura = (u.aura ?? .3) - gdt) > 0) continue; u.aura = 2.6; const o = this.uv.get(u.uid); if (o) o.atk = 0;
+      if ((u.aura = (u.aura ?? .3) - gdt) > 0) continue; u.aura = 2.6; const o = this.uv.get(u.uid); if (o) { o.atk = 0; if (u.id === 21) o.twirl = .95; }
       const near = u.d.kind === 'farm' ? [] : this.sim.units.filter(a => a !== u && a.d.dmg && Math.hypot(a.x - u.x, a.z - u.z) <= u.s.range).slice(0, 6);
       this.vfx.pulse(u, new THREE.Vector3(u.x, 2.4, u.z), near.map(a => new THREE.Vector3(a.x, 2, a.z)));
+      const pc = v => Math.round(v * 100), say = [u.s?.buff && `+${pc(u.s.buff)}% sát thương`, u.s?.haste && `+${pc(u.s.haste)}% tốc đánh`].filter(Boolean).join(', '); if (say) this.vfx.wait(.75, () => near.forEach(a => this.pop(a.x, 5, a.z, say, u.d.color, 1)));
     }
     this.vfx.update(gdt);
   }

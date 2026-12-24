@@ -9,6 +9,7 @@ export const ANH = {
   1: 'assets/ava/01.webp',
   4: 'assets/ava/04.webp',
   13: 'assets/ava/13.webp',
+  21: 'assets/ava/21.webp',
 };
 // Độ rộng bản đồ: Rừng, Ocean, Tiệm bánh. 1 là cỡ gốc, tối đa 1.6
 export const CO_BAN_DO = [1.5, 1, 1];

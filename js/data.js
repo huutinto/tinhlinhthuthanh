@@ -40,7 +40,7 @@ export const UNITS = [
   U(18,'Gương Soi','SR','line','#6fb0ff',170,28,1.6,7,{},'Tia phản chiếu tầm xa xuyên hàng.'),
   U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
   U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
-  U(21,'Kẹo Ngọt','R','support','#ff9ab5',140,0,1,4.2,{buff:.1},'Tăng 10% sát thương đồng đội trong tầm.'),
+  U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true},'Nữ hoàng pudding tí hon, ném kẹo tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
   U(22,'Khổng Lồ','SR','splash','#ff5a5a',190,40,1.9,4.4,{r:2.2,air:false},'Dậm đất cực đau ở tầm gần.'),
   U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
   U(24,'Cung Thủ','R','single','#e0554a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
