@@ -36,6 +36,7 @@ function dan(F, geo, n, T, each, mat) {
   const m = new THREE.InstancedMesh(geo.clone(), mat || new THREE.MeshBasicMaterial({ vertexColors: true, side: 2 }), n), o = new THREE.Object3D(); m.frustumCulled = false; m.raycast = () => {}; F.scene.add(m);
   const f = k => { for (let i = 0; i < n; i++) { o.scale.setScalar(0); each(i, k * T, o); o.updateMatrix(); m.setMatrixAt(i, o.matrix); } m.instanceMatrix.needsUpdate = true; }; f(0); F.list.push({ m, own: true, t: 0, T, f, end: () => { m.geometry.dispose(); m.dispose(); } });
 }
+export { dan };
 export function ultCungThu(F, { a, c: at, foes }) {
   const N = NHIP24, c = V(at.x, 0, at.z), R = N.r, H = 12.5, sky = V(c.x, H, c.z), bow = V(a.x, a.y + .9, a.z), LAND = N.mua;
   /* 1. gom sáng rồi bắn một mũi lên trời */

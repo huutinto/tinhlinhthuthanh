@@ -140,14 +140,17 @@ export class Sim {
   after(t, fn) { this.tasks.push({ t, fn }); }
   pull(e, d, t) { e.pull = { to: Math.max(0, d), t }; }
   boost(u) { return 1 + u.buff; }
+  // chỗ con quái sẽ đi tới sau t giây, để chiêu chậm rơi trúng đầu
+  don(e, t) { const p = this.path.at(Math.min(this.path.len, e.d + (e.pull ? 0 : e.k.spd * (1 - (e.slow || 0)) * Math.max(0, t - Math.max(0, e.stunT))))); return { x: p.x, z: p.z }; }
   // Tung tuyệt chiêu. Trả về câu báo lỗi, hoặc null nếu thành công
   castUlt(id) {
     const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
     if (!U || !u || this.over) return 'Chưa đặt nhân vật này'; if (this.ults[id] > 0) return `Còn ${Math.ceil(this.ults[id])} giây hồi chiêu`; if (!all.length && !U.always) return U.local ? 'Chưa có quái trong tầm đánh' : u.d.air ? 'Chưa có quái để đánh' : 'Chưa có quái đất để đánh';
     // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh nhắm con nhiều máu nhất
     const c = id === 2 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
-    this.ults[id] = U.cd; this.emit('ult', { u, U, at: c ? { x: c.x, z: c.z } : { x: u.x, z: u.z }, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
-    U.run(this, u, u.s.dmg * this.boost(u), all, c); return null;
+    const at = !c ? { x: u.x, z: u.z } : U.don ? this.don(c, U.don) : { x: c.x, z: c.z };
+    this.ults[id] = U.cd; this.emit('ult', { u, U, at, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
+    U.run(this, u, u.s.dmg * this.boost(u), all, c, at); return null;
   }
   startWave() {
     if (this.active || this.over || this.wave >= this.stage.waves) return false;
@@ -191,7 +194,7 @@ export class Sim {
   attack(u) {
     const list = this.targets(u); if (!list.length) return false;
     const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && (d.air || !o.k.fly);
-    let to = [{ x: e.x, z: e.z, fly: e.k.fly }];
+    let to = [{ x: e.x, z: e.z, ...(d.don && this.don(e, d.wind)), fly: e.k.fly }];
     if (d.wind && d.kind === 'splash') {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
       this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
     } else if (d.kind === 'splash') {
@@ -204,12 +207,12 @@ export class Sim {
         if (cur) seen.add(cur);
       }
     } else if (d.kind === 'line') {
-      const l = Math.hypot(e.x - u.x, e.z - u.z) || 1, dx = (e.x - u.x) / l, dz = (e.z - u.z) / l, r = u.s.range;
+      const l = Math.hypot(e.x - u.x, e.z - u.z) || 1, dx = (e.x - u.x) / l, dz = (e.z - u.z) / l, r = u.s.range, trung = [];
       for (const o of this.enemies) {
         const k = (o.x - u.x) * dx + (o.z - u.z) * dz;
-        if (ok(o) && k > -.3 && k <= r && Math.abs((o.x - u.x) * dz - (o.z - u.z) * dx) < 1.8) this.strike(u, o, dmg);
+        if (ok(o) && k > -.3 && k <= r && Math.abs((o.x - u.x) * dz - (o.z - u.z) * dx) < 1.8) { if (!d.wind) { this.strike(u, o, dmg); continue; } const t = Math.max(0, k) / r * .3; trung.push({ x: o.x, z: o.z, fly: !!o.k.fly, t }); this.after(d.wind + t, () => { if (!o.dead) this.strike(u, o, dmg); }); }   // lưỡi gió bay .3 giây hết tầm
       }
-      to = [{ x: u.x + dx * r, z: u.z + dz * r }];
+      to = [{ x: u.x + dx * r, z: u.z + dz * r, ...(d.wind && { trung }) }];
     } else this.strike(u, e, dmg);
     this.emit('attack', { u, to }); return true;
   }

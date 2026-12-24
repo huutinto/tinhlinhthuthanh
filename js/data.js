@@ -20,15 +20,15 @@ export const RANGE_SCALE = 2.3, SPEED_SCALE = 1.9;
 const U = (id, name, rarity, kind, color, cost, dmg, cd, range, x, desc) =>
   ({ id, name, rarity, kind, color, cost, dmg, cd, range, air: true, ...x, desc });
 export const UNITS = [
-  U(1,'Phong Linh','SR','line','#a9cf7a',160,17,1.1,6.2,{},'Nữ thần gió lơ lửng, thổi một cơn gió xoáy nhỏ xuyên cả hàng quái.'),
+  U(1,'Phong Linh','SR','line','#a9cf7a',160,17,1.1,6.2,{wind:.22},'Nữ thần gió lơ lửng, vung tay phóng lưỡi gió hình lưỡi liềm xuyên cả hàng quái.'),
   U(2,'Thần Ảnh','SSR','single','#8a5cff',260,95,1.5,6,{crit:.3},'Đòn đơn cực mạnh, 30% chí mạng gấp đôi.'),
   U(3,'Thủy Triều','SSR','splash','#5cc8ff',270,38,1.3,6.2,{r:2.2,slow:.2,slowT:1.5},'Sóng lớn gây nổ lan và làm chậm.'),
-  U(4,'Mưa Ngâu','R','splash','#7fb4ff',120,11,1.2,5.6,{r:1.7},'Gọi đám mây nhỏ trút mưa lên cả nhóm quái.'),
+  U(4,'Mưa Ngâu','R','splash','#7fb4ff',120,11,1.2,5.6,{r:1.7,wind:.55,don:true},'Gọi đám mây nhỏ bay tới trút mưa lên nhóm quái.'),
   U(5,'Cổ Mộc','SR','single','#5fbf4a',150,24,1.3,5.6,{stun:.35,stunT:.9},'Rễ cây có 35% cơ hội trói chân.'),
   U(6,'Lặng Thinh','SSR','splash','#a99be0',250,26,2.0,5.8,{r:2.3,stun:.6,stunT:1},'Vùng im lặng làm choáng cả nhóm.'),
   U(7,'Bách Hoa','SR','support','#ff8fc0',220,0,1,5,{buff:.18},'Tăng 18% sát thương đồng đội trong tầm.'),
   U(8,'Lão Thời Gian','UR','splash','#5f8dff',420,60,2.0,7,{r:3,slow:.5,slowT:2.5},'Bẻ cong thời gian, làm chậm 50% diện rộng.'),
-  U(9,'Lực Sĩ','R','single','#ffb347',110,42,1.6,4,{air:false},'Cú đấm nặng, tầm gần, không đánh quái bay.'),
+  U(9,'Lực Sĩ','R','splash','#b8794a',110,42,1.6,4,{r:1.4,air:false,wind:.36},'Vung tạ thép tầm gần, lan nhẹ sang quái sát bên, không đánh quái bay.'),
   U(10,'Sương Mù','SR','splash','#b8b4ff',170,8,1.4,5.6,{r:2,dot:10,dotT:3},'Sương độc bào mòn máu theo thời gian.'),
   U(11,'Lôi Quyền','SR','chain','#28c8ff',180,19,1.2,5,{n:4,wind:.32},'Cú đấm điện nện một con rồi lan sang 3 con gần đó.'),
   U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
@@ -40,7 +40,7 @@ export const UNITS = [
   U(18,'Gương Soi','SR','line','#6fb0ff',170,28,1.6,7,{},'Tia phản chiếu tầm xa xuyên hàng.'),
   U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
   U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
-  U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true},'Nữ hoàng pudding tí hon, ném kẹo tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
+  U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true,tiec:true,skill:'Tiệc Ngọt Sức Mạnh'},'Nữ hoàng pudding tí hon, mở tiệc đầu mỗi đợt quái, tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
   U(22,'Khổng Lồ','SR','splash','#35d6b8',190,40,1.9,4.4,{r:2.2,air:false,wind:.4},'Nắm đấm đá nện nứt đất, đau cả quái đứng gần.'),
   U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
   U(24,'Cung Thủ','R','single','#6fbf4a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),

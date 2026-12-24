@@ -1,4 +1,5 @@
 // Chiêu của Trấn Nguyên (id 34). danhDiaChan: đánh thường. ultDiaChan: tuyệt chiêu 4 nhịp, xem mốc giây ở dòng NHIP trong js/ult.js.
+import { DUOI } from './duoi.js';
 import * as THREE from 'three';
 import { NHIP } from './ult.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, TAU = PI * 2, rnd = (a, b) => a + Math.random() * (b - a), ease = k => 1 - (1 - k) ** 3, clamp = k => Math.max(0, Math.min(1, k));
@@ -22,7 +23,7 @@ const ROCK = facet(new THREE.OctahedronGeometry(1), ['#ffb52e', '#fff3c0', '#ffd
 const FMAT = new THREE.MeshBasicMaterial({ vertexColors: true, side: 2 }), solid = (F, geo, T, f) => { if (F.busy) return; const m = new THREE.Mesh(geo, FMAT); m.raycast = () => {}; f(m, 0); F.scene.add(m); F.list.push({ m, t: 0, T, f: k => f(m, k) }); }; // khối đá dùng chung hình và vật liệu
 const FLAT = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
 
-const flat = (F, p, map, r, T, y, order, f, blending = THREE.NormalBlending) => { const m = new THREE.Mesh(FLAT.clone(), basic({ map: map(), blending, polygonOffset: true, polygonOffsetFactor: -4 })); m.position.set(p.x, y, p.z); m.rotation.y = rnd(0, TAU); m.renderOrder = order; F.own(m, T, (o, k) => { const [s, op] = f(k); o.scale.setScalar(Math.max(.01, r * s)); o.material.opacity = op; }); };
+const flat = (F, p, map, r, T, y, order, f, blending = THREE.NormalBlending) => { const m = new THREE.Mesh(FLAT.clone(), basic({ map: map(), blending, polygonOffset: true, polygonOffsetFactor: -4, ...(y < .6 && DUOI) })); m.position.set(p.x, y, p.z); m.rotation.y = rnd(0, TAU); m.renderOrder = order; F.own(m, T, (o, k) => { const [s, op] = f(k); o.scale.setScalar(Math.max(.01, r * s)); o.material.opacity = op; }); };
 const puff = (F, p, map, color, T, order, f, blending = THREE.NormalBlending) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: map(), color, transparent: true, depthWrite: false, blending, rotation: rnd(0, TAU) })); m.renderOrder = order; m.position.copy(p); F.scene.add(m); const g = (k, dt) => { const [s, op] = f(m, k, dt); m.scale.setScalar(Math.max(.01, s)); m.material.opacity = op; }; g(0, 0); F.list.push({ m, own: true, t: 0, T, f: g }); };
 export { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, facet, solid, flat, puff };
 // vòng lửa: từng lưỡi lửa thon nhọn mọc quanh viền, uốn cong và ngả ra ngoài
@@ -109,7 +110,7 @@ export function ultDiaChan(F, { a, foes, dome }) {
     F.wait(D, () => { F.puff(V(x, 0, z), 1, '#d8b983', 2, .5, .4); solid(F, i % 3 ? SLAB : ROCK, T, (m, k) => { const t = k * T, up = ease(clamp(t / 1.1)), f = clamp((t - (SLAM - D)) / .16); m.position.set(x, (-1.4 + (H + 1.4) * up + Math.sin(t * 3 + i) * .18) * (1 - f * f) - 1.6 * f * f, z); m.rotation.set(t * .8 + i, t * 1.1, i); m.scale.set(s, s * (i % 3 ? .9 : 1.5), s); }); }); }
   /* 2. vòng ma pháp vàng kim khổng lồ dưới chân */
   F.wait(NHIP.vong, () => {
-    const T = SLAM - NHIP.vong + .25, disc = (map, r, y, spin, o, sang) => { const m = new THREE.Mesh(FLAT.clone(), basic({ map: map(), polygonOffset: true, polygonOffsetFactor: -6, blending: sang ? THREE.AdditiveBlending : THREE.NormalBlending })); m.position.set(c.x, y, c.z); m.renderOrder = o; F.own(m, T, (q, k) => { const t = k * T; q.scale.setScalar(r * ease(clamp(t / .5)) + .01); q.rotation.y = spin * t + (1 - ease(clamp(t / .5))) * spin * 3; q.material.opacity = Math.min(1, (1 - k) * 7) * (.88 + .12 * Math.sin(t * 14)); }); };
+    const T = SLAM - NHIP.vong + .25, disc = (map, r, y, spin, o, sang) => { const m = new THREE.Mesh(FLAT.clone(), basic({ map: map(), polygonOffset: true, polygonOffsetFactor: -6, ...(y < .6 && DUOI), blending: sang ? THREE.AdditiveBlending : THREE.NormalBlending })); m.position.set(c.x, y, c.z); m.renderOrder = o; F.own(m, T, (q, k) => { const t = k * T; q.scale.setScalar(r * ease(clamp(t / .5)) + .01); q.rotation.y = spin * t + (1 - ease(clamp(t / .5))) * spin * 3; q.material.opacity = Math.min(1, (1 - k) * 7) * (.88 + .12 * Math.sin(t * 14)); }); };
     disc(outer, R, .33, .45, 5, true); disc(inner, R * .7, .36, -.7, 6, true); disc(outer, R, .34, .45, 5); disc(inner, R * .7, .37, -.7, 6); wall(F, c, T, k => [R * .94 * ease(clamp(k * T / .5)), 2.6 + Math.sin(k * 20) * .3, .75 * Math.min(1, (1 - k) * 6)]); wall(F, c, T, k => [R * .66 * ease(clamp(k * T / .5)), 1.2, .6 * Math.min(1, (1 - k) * 6)]);
     F.ring(c, R * 1.1, '#fff3b8', .5); for (let i = 0; i < 4; i++) F.wait(i * .3, () => F.rise(c, R * .9, '#ffe07a', { n: 9, s: .22, h: 7, T: 1.1 }));
   });

@@ -1,6 +1,6 @@
 // Model 3D của quái, chia theo thế giới. Mặt quái hướng về +z, chân ll/rl và cánh la/ra tự cử động.
 import * as THREE from 'three';
-import { Fig, MAT, GLOW } from './models.js';
+import { Fig, THAN, THANG } from './models.js';
 
 const eyes = (f, y, z, x = .22, s = .2, look = '#1d1830') => { for (const k of [-1, 1]) f.p('body', 'box', '#ffffff', [k * x, y, z], [s, s * 1.15, .05]).p('body', 'box', look, [k * x, y - .02, z + .035], [s * .5, s * .7, .03]); return f; };
 const angry = (f, y, z, x = .22, c = '#1d1830') => { for (const k of [-1, 1]) f.p('body', 'box', c, [k * x, y, z], [.24, .06, .05], [0, 0, k * .4]); return f; };
@@ -37,7 +37,7 @@ export function makeMonster(art) {
   if (!cache.has(art)) { const f = new Fig(); ART[art](f); cache.set(art, f.build()); }
   const root = new THREE.Group(), J = {};
   for (const k in JOINT) { J[k] = new THREE.Group(); J[k].position.set(...JOINT[k]); root.add(J[k]); }
-  for (const p of cache.get(art)) { const m = new THREE.Mesh(p.g, p.glow ? GLOW : MAT); m.castShadow = true; J[p.j].add(m); }
+  for (const p of cache.get(art)) { const m = new THREE.Mesh(p.g, p.glow ? THANG : THAN); m.castShadow = true; J[p.j].add(m); }
   return { root, J };
 }
 export function walk(J, art, t, still, fly) {

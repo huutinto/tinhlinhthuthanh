@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // CỠ ĐẦU CHUẨN: khối đầu của Cung Thủ (rộng, cao, sâu). Nhân vật mới đều dùng số này.
 export const DAU_CHUAN = [.82, .8, .78];
 const HEAD = 1.16, BODY = .92, at = (x, y) => [x * BODY, y * BODY, 0];
-export const PIVOT13 = { body: [0, 0, 0], head: at(0, 4.04), la: at(-.86, 3.42), ra: at(.86, 3.42), ll: at(-.36, 1.5), rl: at(.36, 1.5) };
+export const PIVOT13 = { body: [0, 0, 0], head: at(0, 4.04), la: at(-.86, 3.42), ra: at(.86, 3.42), ll: at(-.36, 1.5), rl: at(.36, 1.5), den: [.26 * BODY, -1.72 * BODY, .04 * BODY, 'ra'], nap: [-.19 * BODY, -.3 * BODY, 0, 'den'] };   // den: lồng đèn, nap: nắp đèn (bản lề bên trái)
 const GOLD = '#eab02c', DEEP = '#c98a1c', LITE = '#ffd04e', BLUE = '#3f74c4', NAVY = '#2c559c', AQUA = '#8fd6d8', CREAM = '#e9dfcb', SHADE = '#cfc2aa', SKIN = '#f7d9c4', BROWN = '#8a6a50', STAR = '#6fb4f4', PI = Math.PI;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), m = new THREE.Matrix4(), q = new THREE.Quaternion();
 
@@ -58,9 +58,9 @@ export function domDom(f) {
   band('head', BLUE, [[.02, 2.72, 0], [.5, 3.22, .06], [1.24, 3.14, .04], [1.52, 2.5, .02], [1.12, 2.02, .16], [.86, 2.3, .3]], .1, .07, 16); band('head', BLUE, [[-.02, 2.72, 0], [-.54, 3.14, .08], [-1.2, 3.04, .14], [-1.6, 2.5, .2], [-1.62, 2.02, .26]], .1, .07, 13); star('head', -1.62, 1.82, .28, .46, LITE); star('head', .86, 2.42, .34, .4, LITE);
 
   /* ---- lồng đèn vàng nhỏ cầm tay phải ---- */
-  // tay đưa ra trước nên xoay ngược lại để đèn luôn treo thẳng
-  const qi = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.7, 0, .28)).invert(), hq = [qi.x, qi.y, qi.z, qi.w], hang = (shape, color, y, size, glow) => f.p('ra', shape, color, V(0, y, 0).applyQuaternion(qi).add(V(.26, -1.72, .04)).toArray(), size, hq, glow);
-  hang('arc', BROWN, -.3, [.46, .56, .8]); hang('cyl', DEEP, -.3, [.42, .09, .42]); hang('ball', '#ffd23e', -.62, [.76, .64, .76], true); hang('ball', '#fff6c4', -.62, [.78, .24, .78], true); hang('cyl', DEEP, -.94, [.38, .09, .38]); hang('box', BLUE, -1.14, [.07, .34, .07]);
+  // đèn là khớp riêng, models.js xoay ngược theo tay để đèn luôn treo thẳng
+  const hang = (shape, color, y, size, glow) => f.p('den', shape, color, [0, y, 0], size, [0, 0, 0], glow);
+  hang('arc', BROWN, -.3, [.46, .56, .8]); f.p('nap', 'cyl', DEEP, [.19, 0, 0], [.42, .09, .42]).p('nap', 'cyl', LITE, [.19, .06, 0], [.2, .06, .2]); hang('ball', '#ffd23e', -.62, [.76, .64, .76], true); hang('ball', '#fff6c4', -.62, [.78, .24, .78], true); hang('cyl', DEEP, -.94, [.38, .09, .38]); hang('box', BLUE, -1.14, [.07, .34, .07]);
 
   // tỉ lệ theo Phù Thủy Mưa: đầu to, thân ngắn
   for (const k in f.parts) { const n = k.startsWith('head') ? HEAD : BODY; for (const o of f.parts[k]) { o[2] = o[2].map(v => v * n); o[3] = o[3].map(v => v * n); } }

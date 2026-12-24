@@ -6,6 +6,7 @@ import { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, solid,
 const CAM = '#ff9d2e', NG = '#35dcbc', SA = '#d6fff4';
 // tô đá theo hướng sáng, trả về hình có màu sẵn
 const L = V(-.35, .8, .5).normalize(), to = (geo, c, sang = 0) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.computeVertexNormals(); const n = g.attributes.normal, C = [], k = new THREE.Color(c); for (let i = 0; i < n.count; i++) { const l = sang ? .85 + .3 * Math.max(0, n.getY(i)) : .5 + .62 * Math.max(0, n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z); C.push(k.r * l, k.g * l, k.b * l); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
+export { to };
 const gop = l => { const P = [], C = []; for (const g of l) { P.push(...g.attributes.position.array); C.push(...g.attributes.color.array); } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return o; };
 const HON = [to(STONES.da1, '#8a8276'), to(STONES.da3, '#6b6b6e'), to(STONES.da2, '#7b6f60')], MD = ['#7d766b', '#64666b', '#8a7d6c', '#57595f'];
 // cột đá: bốn tảng xếp chồng thon dần, khe giữa sáng xanh ngọc, tinh thể trên đỉnh (cao 1, đáy rộng 1)

@@ -1,5 +1,6 @@
 // Model Thần Ảnh (id 2): thần bóng đêm, áo choàng đen lót tím, giáp bạc, vầng trăng sau lưng, kiếm thập tự bạc.
 // Khối đầu và chiều cao thân bằng Cung Thủ. Khớp riêng: "moon" vầng trăng, "cape" áo choàng, "crys" tinh thể trên tay, "orb" kiếm bóng bay quanh, "dust" bụi và vũng bóng.
+import { DUOI } from './duoi.js';
 import * as THREE from 'three';
 import { NHIP2 } from './ult.js';
 export const PIVOT2 = { body: [0, 0, 0], head: [0, 2.32, 0], la: [-.7, 2.06, 0], ra: [.7, 2.06, 0], ll: [-.25, 1, 0], rl: [.25, 1, 0], moon: [0, 2.35, -.72], cape: [0, 2.16, -.3], crys: [1.4, 2.35, .72], orb: [0, 1.35, 0], dust: [0, 0, 0], sword: [0, -.92, .06, 'la'] };
@@ -82,7 +83,7 @@ export function haoQuang2(J) {
   for (const [a, r, y, z] of ORB2) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, opacity: .85, depthWrite: false })); m.position.set(Math.sin(a) * r, y, Math.cos(a) * r); m.scale.set(z * 5, z * 7.5, 1); m.raycast = () => {}; J.orb.add(m); }
   const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), transparent: true, opacity: .9, depthWrite: false })); q.position.y = .3; q.scale.set(1.2, 2.2, 1); q.raycast = () => {}; J.crys.add(q);
   const n = 20, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(n * 3).fill(0), 3)); const d = new THREE.Points(g, new THREE.PointsMaterial({ map: glow(), size: .42, transparent: true, depthWrite: false })); d.frustumCulled = false; d.raycast = () => {}; J.dust.add(d); J.bui = g.attributes.position;
-  const e = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: pool(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); e.position.y = .05; e.raycast = () => {}; J.dust.add(e); J.vung = e;
+  const e = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: pool(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, ...DUOI })); e.position.y = .05; e.raycast = () => {}; J.dust.add(e); J.vung = e;
 }
 export function dang2(J, t, a) {  // chuyển động đứng yên của hào quang, áo choàng, vầng trăng
   J.moon.rotation.z = Math.sin(t * .4) * .1; J.crys.position.y = 2.35 + Math.sin(t * 1.7) * .08; J.crys.rotation.y = t * 1.1; J.orb.rotation.y = -t * .9; J.orb.position.y = 1.35 + Math.sin(t * 1.3) * .08; J.cape.rotation.set(.07 + Math.sin(t * 1.3) * .045 + a * .16, 0, Math.sin(t) * .035);

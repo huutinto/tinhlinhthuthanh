@@ -1,5 +1,6 @@
 // Model Song Xà (id 33): cặp song xà, trên người dưới rắn, một trắng một xanh lá, mỗi người một thanh kiếm.
 // Khớp: "dA" "dB" cả người và đuôi của từng người, "tA" thân trên bạch xà, "head" "la" "ia" đầu, tay cầm kiếm, tay trong; "tB" "head2" "ra" "ib" của thanh xà. "sa" "sb" kiếm, "sp" hai linh xà bay quanh, "dat" vòng sáng dưới đất.
+import { DUOI } from './duoi.js';
 import * as THREE from 'three';
 import { NHIP33 } from './ult.js';
 export const PIVOT33 = { body: [0, 0, 0], dA: [-.76, 0, 0], tA: [0, 1.2, 0, 'dA'], head: [0, 1.12, 0, 'tA'], la: [-.5, .84, 0, 'tA'], ia: [.5, .84, 0, 'tA'], sa: [0, -.84, .05, 'la'], dB: [.76, 0, 0], tB: [0, 1.2, 0, 'dB'], head2: [0, 1.12, 0, 'tB'], ra: [.5, .84, 0, 'tB'], ib: [-.5, .84, 0, 'tB'], sb: [0, -.84, .05, 'ra'], sp: [0, 1.5, 0], dat: [0, 0, 0] };
@@ -60,7 +61,7 @@ export function haoQuang33(J) {
     for (let i = 0; i < 5; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: c, transparent: true, opacity: .3, depthWrite: false })); m.position.z = .35 + i * .4; m.scale.setScalar(1.0 - Math.abs(i - 1.5) * .1); m.raycast = () => {}; J[S].add(m); J.kiem.push([m.material, .3]); } }
   for (const [c, o] of [['#bfe9ff', 0], ['#5cff88', PI]]) for (const [i, s] of [[2.6, .75], [1.7, .55], [.8, .4]]) { const a = i + o, m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(), color: c, transparent: true, opacity: .4, depthWrite: false })); m.position.set(Math.sin(a) * 1.95, i * .13, Math.cos(a) * 1.95); m.scale.setScalar(s); m.raycast = () => {}; J.sp.add(m); }
   const n = 20, C = [], w = new THREE.Color('#e6f7ff'), g2 = new THREE.Color('#6dff94'); for (let i = 0; i < n; i++) { const c = i % 2 ? w : g2; C.push(c.r, c.g, c.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Array(n * 3).fill(0), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const d = new THREE.Points(g, new THREE.PointsMaterial({ map: glow(), size: .36, vertexColors: true, transparent: true, depthWrite: false })); d.frustumCulled = false; d.raycast = () => {}; J.body.add(d); J.hat = d; J.bui = g.attributes.position;
-  const e = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: dat(), transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); e.position.y = .05; e.raycast = () => {}; J.dat.add(e);
+  const e = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: dat(), transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, ...DUOI })); e.position.y = .05; e.raycast = () => {}; J.dat.add(e);
 }
 // dáng đứng uốn lượn và nhát chém. side < 0: bạch xà chém, side > 0: thanh xà chém
 export function dang33(J, t, a, side) {

@@ -1,5 +1,6 @@
 // Model Trấn Nguyên (id 34): thần địa chấn, áo choàng đen nâu kem, vòng hào quang vàng, tinh thể đá bay quanh.
 // Khối đầu và chiều cao thân bằng Cung Thủ. Khớp riêng: "halo" hào quang, "cape" áo choàng và dải lụa, "rocks" đá bay.
+import { DUOI } from './duoi.js';
 import * as THREE from 'three';
 import { NHIP } from './ult.js';
 export const PIVOT34 = { body: [0, 0, 0], head: [0, 2.32, 0], la: [-.7, 2.06, 0], ra: [.7, 2.06, 0], ll: [-.25, 1, 0], rl: [.25, 1, 0], halo: [0, .62, -.46, 'head'], cape: [0, 2.16, -.3], rocks: [0, 0, 0], orb1: [0, 1.0, 0], orb2: [0, 2.0, 0], dust: [0, 0, 0] };
@@ -90,7 +91,7 @@ export function haoQuang34(J) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.raycast = () => {}; J[j].add(m);
   }
   const n = 22, d = pts(new Array(n * 3).fill(0), .42, 1); J.dust.add(d); J.bui = d.geometry.attributes.position;
-  const e = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: crack(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); e.position.y = .05; e.raycast = () => {}; J.dust.add(e); J.nut = e.material;
+  const e = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: crack(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, ...DUOI })); e.position.y = .05; e.raycast = () => {}; J.dust.add(e); J.nut = e.material;
 }
 export function bay34(J, t, a) {
   J.orb1.rotation.set(.1, t * .95, 0, 'XYZ'); J.orb2.rotation.set(-.13, -t * 1.25, .08, 'XYZ'); J.orb1.position.y = 1.0 + Math.sin(t * 1.5) * .08; J.orb2.position.y = 2.0 + Math.sin(t * 1.2 + 1) * .08; const k = 1 + a * .22; J.orb1.scale.set(k, 1, k); J.orb2.scale.set(k, 1, k);

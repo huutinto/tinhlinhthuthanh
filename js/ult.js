@@ -15,6 +15,14 @@ export const NHIP33 = { lao: .75, xoay: 1.0, gian: .12, tach: 2.6, chem: 3.05, h
 export const NHIP22 = { dap: .45, mach: .75, cot: 1.15, gian: .13, cuoi: .22, r: 2.6, rCuoi: 5.5 };
 // Bách Lôi Liên Quyền (11): cú đấm đầu, khoảng cách và số cú, thời gian bay, thu tay, cú kết liễu, nổ, về thế, nửa bề ngang đường đấm, bán kính nổ
 export const NHIP11 = { dam: .55, gian: .14, n: 7, bay: .17, thu: 1.55, ket: 2.1, no: 2.3, het: 3.0, rong: 2.4, r: 6 };
+// Tạ Nện Địa Chấn (9): tạ chạm đất, thời gian sóng lan, về thế, khoảng cách chỗ đập tới chân, bán kính chỗ đập, bán kính sóng
+export const NHIP9 = { dap: 1.0, lan: .45, het: 2.0, xa: 3.2, rTam: 3, r: 12 };
+// Phong Luân (1): đĩa gió tách khỏi chân, tới đường quái (di) rồi lăn dọc đường (quet), kéo quái, nén, nổ, gió quay về, về thế, bán kính nổ
+export const NHIP1 = { tach: 1.15, di: .3, quet: 1.25, tu: 2.35, nen: 2.75, no: 3.15, ve: 3.5, het: 4.35, r: 7 };
+// Lồng Đèn Phú Quý (13): nâng đèn, mở nắp, xu hiện ra, xu tới tay người chơi (lúc này cộng vàng), chĩa đèn, vòng sáng lan (lúc này làm chậm), về thế, số giây làm chậm
+export const NHIP13 = { nang: .1, mo: .7, xu: 1.25, nhan: 2.35, soi: 2.5, vong: 2.8, het: 3.8, cham: 5 };
+// Đại Vũ Châu (4): bắt đầu tụ nước, giọt nước đủ lớn và bay đi, tới trên đầu quái, bắt đầu rơi, chạm đất, về thế, bán kính nổ
+export const NHIP4 = { tu: .15, du: 1.05, toi: 1.6, roi: 2.1, dap: 2.35, het: 3.0, r: 6 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -41,19 +49,24 @@ export const ULT = {
         run: (s, u, D) => { u.t = Math.max(u.t || 0, NHIP.giang + 1.9); s.after(NHIP.giang, () => s.alive().filter(e => !e.k.fly).forEach(e => { s.hit(e, D * 6, u); if (!e.dead) stun(e, 2); })); } }, // chờ vụ nổ tan hẳn mới đánh thường lại
   35: { name: 'Hố Đen Tận Thế', cd: 60, m: 9, tint: '#0c0218', desc: 'Hút quái trong vùng rộng vào một điểm rồi nổ, gấp 9 sát thương.',
         run: (s, u, D, all, c) => { const d = c.d; near(all, c, 20).forEach(e => { s.pull(e, boss(e) ? e.d : d, 1.3); s.after(1.3, () => s.hit(e, D * 9, u)); }); } },
-  1:  { name: 'Bão Thần Cuồng Nộ', cd: 40, m: 5, tint: '#24492f', desc: 'Gọi một cơn bão: gấp 5 sát thương trong vùng rộng và đẩy lùi quái một chút.',
-        run: (s, u, D, all, c) => near(all, c, 11).forEach(e => s.after(.6, () => { s.hit(e, D * 5, u); s.pull(e, e.d - (boss(e) ? 1.2 : 4), .8); })) },
-  4:  { name: 'Mưa Bão Trút Nước', cd: 11, m: 1, tint: '#24406e', local: true, desc: 'Kéo mây mưa kín tầm đánh, 6 đợt sát thương lên mọi quái trong tầm.',
-        run: (s, u, D) => { for (let i = 0; i < 6; i++) s.after(.45 + i * .36, () => near(s.alive(), u, u.s.range).forEach(e => s.hit(e, D, u))); } },
+  1:  { name: 'Phong Luân', cd: 40, m: 6, tint: '#4a3d22', desc: 'Cơn gió dưới chân lớn thành bánh xe gió lăn dọc đường quái, trúng 4 nhát mỗi nhát nửa đòn đánh, rồi nén lại và nổ gấp 6 sát thương.',
+        run: (s, u, D, all, c) => { const N = NHIP1, P = s.path, dc = Math.max(3, Math.min(P.len - 2, c.d + (c.stunT > 0 ? 0 : c.k.spd * (1 - (c.slow || 0)) * 2))), o = d => { const p = P.at(d); return { x: p.x, z: p.z }; }, tam = o(dc), dem = new Map(), n = 25, cho = k => k < .667 ? dc + 9 - 18 * k / .667 : dc - 9 + 9 * (k - .667) / .333; u.t = Math.max(u.t || 0, N.het + .1);
+          s.emit('phongLuan', { u, duong: Array.from({ length: 46 }, (_, i) => o(cho(i / 45))).filter((p, i, a) => !i || Math.hypot(p.x - a[i - 1].x, p.z - a[i - 1].z) > .05), c: tam });
+          for (let i = 0; i <= n; i++) s.after(N.tach + N.di + i / n * N.quet, () => { const d = cho(i / n); s.alive().forEach(e => { const k = dem.get(e) || 0; if (k < 4 && Math.abs(e.d - d) < 2.4) { dem.set(e, k + 1); if (!k) s.emit('cuon', { uid: e.uid }); s.hit(e, D * .5, u); } }); });
+          s.after(N.tu, () => s.alive().forEach(e => { if (e.d > dc && e.d < dc + 11) s.pull(e, Math.max(dc, e.d - (boss(e) ? 1.2 : 5)), .7); })); s.after(N.no, () => near(s.alive(), tam, N.r).forEach(e => s.hit(e, D * 6, u))); } },
+  4:  { name: 'Đại Vũ Châu', cd: 11, m: 6, tint: '#24406e', local: true, don: NHIP4.dap, desc: 'Gom nước thành giọt mưa khổng lồ rồi thả xuống chỗ đông quái: gấp 6 sát thương mọi quái trong vùng nổ nước.',
+        run: (s, u, D, all, c, at) => { const N = NHIP4; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.dap, () => near(s.alive(), at, N.r).forEach(e => s.hit(e, D * 6, u))); } },
   5:  { name: 'Rừng Thiêng Trỗi Dậy', cd: 45, m: 5, tint: '#1d4a17', desc: 'Rễ cây trồi lên cả vùng: trói chân 3 giây và gấp 5 sát thương.', run: (s, u, D, all, c) => near(all, c, 14).forEach(e => { stun(e, 3); s.after(.4, () => s.hit(e, D * 5, u)); }) },
-  9:  { name: 'Cú Đấm Nghìn Cân', cd: 40, m: 10, tint: '#7a1a10', desc: 'Một cú đấm gấp 10 sát thương vào quái đất, sóng xung kích gấp 3 xung quanh.',
-        run: (s, u, D, all, c) => { const l = near(all, c, 8); s.after(.45, () => l.forEach(e => s.hit(e, D * (e === c ? 10 : 3), u))); } },
+  9:  { name: 'Tạ Nện Địa Chấn', cd: 40, m: 10, tint: '#3a2416', local: true, tam: 1.25, desc: 'Nện tạ xuống đất: gấp 10 sát thương ngay chỗ đập, sóng nửa vòng lan ra trước gấp 5. Không trúng quái bay.',
+        run: (s, u, D, all, c) => { const N = NHIP9, l = Math.hypot(c.x - u.x, c.z - u.z) || 1, dx = (c.x - u.x) / l, dz = (c.z - u.z) / l, tam = { x: u.x + dx * N.xa, z: u.z + dz * N.xa }, da = new Set(); u.t = Math.max(u.t || 0, N.het + .1); const dat = () => s.alive().filter(e => !e.k.fly && !da.has(e));
+          s.after(N.dap, () => near(dat(), tam, N.rTam).forEach(e => { da.add(e); s.hit(e, D * 10, u); })); for (let i = 1; i <= 6; i++) s.after(N.dap + i / 6 * N.lan, () => dat().forEach(e => { const x = e.x - u.x, z = e.z - u.z; if (Math.hypot(x, z) <= N.xa + (N.r - N.xa) * i / 6 && x * dx + z * dz > .25 * Math.hypot(x, z)) { da.add(e); s.hit(e, D * 5, u); } })); } },
   10: { name: 'Màn Sương Tử Khí', cd: 45, m: 2, tint: '#3b2f6b', desc: 'Sương độc phủ vùng rất rộng, mỗi giây gấp 2 sát thương trong 6 giây.', run: (s, u, D, all, c) => near(all, c, 20).forEach(e => e.dots.set('ult10', { dps: D * 2, t: 6, u })) },
   11: { name: 'Bách Lôi Liên Quyền', cd: 45, m: 8, tint: '#0c2f5c', local: true, tam: 1.5, desc: 'Bảy cú đấm điện xuyên cả hàng quái phía trước, mỗi cú bằng 1 đòn đánh, rồi một cú kết liễu nổ gấp 8 sát thương và choáng 1 giây.',
         run: (s, u, D, all, c) => { const N = NHIP11, p = { x: c.x, z: c.z }, l = Math.hypot(c.x - u.x, c.z - u.z) || 1, dx = (c.x - u.x) / l, dz = (c.z - u.z) / l, xa = Math.max(4, l) + N.r * .55; u.t = Math.max(u.t || 0, N.het + .2);
           for (let i = 0; i < N.n; i++) s.after(N.dam + i * N.gian + N.bay * .8, () => s.alive().forEach(e => { const k = (e.x - u.x) * dx + (e.z - u.z) * dz; if (k > -.5 && k < xa + 1 && Math.abs((e.x - u.x) * dz - (e.z - u.z) * dx) < N.rong) s.hit(e, D, u); })); s.after(N.no, () => near(s.alive(), p, N.r).forEach(e => { s.hit(e, D * 8, u); if (!e.dead) stun(e, 1); })); } },
-  13: { name: 'Hội Đèn Đêm', cd: 60, tint: '#141a4a', always: true, desc: 'Thả đèn trời: nhận thêm vàng bằng 1,5 lần mức tạo mỗi đợt, và ánh đèn làm mọi quái lóa mắt, chậm 35% trong 5 giây (trùm 17%).',
-        run: (s, u, D, all) => { const g = Math.round(u.s.gold * 1.5); s.money += g; s.emit('gold', { u, gold: g }); for (const e of all) { e.slow = Math.max(e.slow, boss(e) ? .17 : .35); e.slowT = Math.max(e.slowT, 5); } } },
+  13: { name: 'Lồng Đèn Phú Quý', cd: 60, tint: '#141a4a', always: true, desc: 'Mở lồng đèn thả đom đóm: nhận thêm vàng bằng 1,5 lần mức tạo mỗi đợt, rồi ánh sáng níu chân mọi quái, chậm 35% trong 5 giây (trùm 17%).',
+        run: (s, u) => { const N = NHIP13, g = Math.round(u.s.gold * 1.5); s.after(N.nhan, () => { if (s.P[u.o]) s.P[u.o].money += g; s.emit('gold', { u, gold: g }); });
+          s.after(N.vong, () => { const l = s.alive(); for (const e of l) { e.slow = Math.max(e.slow, boss(e) ? .17 : .35); e.slowT = Math.max(e.slowT, N.cham); } s.emit('niuChan', { u, ai: l.map(e => e.uid), T: N.cham }); }); } },
   14: { name: 'Nghìn Cú Đấm', cd: 35, m: 1.5, tint: '#6b1010', desc: 'Tung 25 cú đấm trong 1,5 giây vào quái đất, mỗi cú gấp 1,5 sát thương.',
         run: (s, u, D, all, c) => { for (let i = 0; i < 25; i++) s.after(.15 + i * .055, () => { const t = c.dead ? s.alive().filter(e => !e.k.fly && Math.hypot(e.x - c.x, e.z - c.z) < 10)[0] : c; if (t) s.hit(t, D * 1.5, u); }); } },
   15: { name: 'Giấc Ngủ Ngàn Thu', cd: 45, tint: '#22356e', desc: 'Ru ngủ cả vùng rộng trong 5 giây (trùm 2,5 giây).', run: (s, u, D, all, c) => near(all, c, 16).forEach(e => stun(e, 5)) },
