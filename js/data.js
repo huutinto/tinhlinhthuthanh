@@ -32,7 +32,7 @@ export const UNITS = [
   U(10,'Sương Mù','SR','splash','#b8b4ff',170,8,1.4,5.6,{r:2,dot:10,dotT:3},'Sương độc bào mòn máu theo thời gian.'),
   U(11,'Lôi Quyền','SR','chain','#ffe14d',180,19,1.2,5,{n:4},'Sét lan qua 4 mục tiêu.'),
   U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
-  U(13,'Đom Đóm','R','farm','#ffc24a',150,0,1,2,{gold:45},'Người gác đèn đêm, gom đom đóm thành vàng sau mỗi đợt quái.'),
+  U(13,'Đom Đóm','SR','farm','#ffc24a',150,0,1,2,{gold:32},'Thầy đom đóm đội mũ sao, gom ánh đèn thành vàng sau mỗi đợt quái. Tạo hình gốc: @roly_wwc.'),
   U(14,'Võ Đài','R','single','#ff5b4d',90,12,.5,3.8,{air:false},'Ra đòn liên hoàn rất nhanh, tầm gần.'),
   U(15,'Ru Ngủ','R','single','#8fc3ff',120,10,1.8,5.4,{stun:.6,stunT:1.2},'60% cơ hội ru quái ngủ.'),
   U(16,'Nhạc Công','SR','support','#e6b36a',230,0,1,5,{haste:.18},'Tăng 18% tốc độ đánh đồng đội.'),

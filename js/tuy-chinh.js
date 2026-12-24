@@ -3,9 +3,11 @@
 export const TEN = {
   4: 'Phù Thủy Mưa',
 };
-// Ảnh trên thẻ. Bỏ file vào assets/units rồi ghi đường dẫn. Không ghi thì dùng ảnh có sẵn.
+// Ảnh đại diện (ava) trên thẻ, khung thông số và bảng tên chiêu. Ảnh vuông, bỏ vào assets/ava rồi ghi đường dẫn.
+// Nhân vật nào không ghi thì dùng ảnh chụp model có sẵn.
 export const ANH = {
-  // 1: 'assets/units/anh-cua-toi.png',
+  4: 'assets/ava/04.webp',
+  13: 'assets/ava/13.webp',
 };
 // Độ rộng bản đồ: Rừng, Ocean, Tiệm bánh. 1 là cỡ gốc, tối đa 1.6
 export const CO_BAN_DO = [1.5, 1, 1];

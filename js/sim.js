@@ -122,7 +122,7 @@ export class Sim {
     return {
       dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)),
       buff: (d.buff || 0) * supp * star, haste: (d.haste || 0) * supp * star,
-      gold: Math.round((d.gold || 0) * (1 + .75 * (level - 1)) * star),
+      gold: Math.round((d.gold || 0) * (1 + .6 * (level - 1)) * star),
     };
   }
   refresh() {                       // tính lại chỉ số, hào quang cùng loại chỉ lấy cái mạnh nhất

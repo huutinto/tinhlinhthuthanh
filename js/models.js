@@ -1,11 +1,13 @@
 // Model 3D dạng khối của 36 nhân vật. Mỗi nhân vật được ghép từ các khối đơn giản, gộp theo 6 khớp để nhẹ máy.
 import * as THREE from 'three';
 import { PARTS, PIVOT } from './phu-thuy-mua.js';
+import { domDom, FRILLS } from './dom-dom.js';
 
 const SRC = {
   box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.IcosahedronGeometry(.5, 1), cyl: new THREE.CylinderGeometry(.5, .5, 1, 10), cone: new THREE.ConeGeometry(.5, 1, 10),
   pyr: new THREE.ConeGeometry(.6, 1, 4).rotateY(Math.PI / 4), octa: new THREE.OctahedronGeometry(.5), ring: new THREE.TorusGeometry(.5, .07, 6, 18), arc: new THREE.TorusGeometry(.5, .07, 6, 14, Math.PI),
 };
+Object.assign(SRC, FRILLS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
 SRC.cylx = new THREE.CylinderGeometry(.5, .5, 1, 14).rotateZ(-Math.PI / 2);
 for (const k in SRC) if (SRC[k].index) SRC[k] = SRC[k].toNonIndexed();
 export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -76,7 +78,7 @@ const MODEL = {
     base(f, { top: '#2c7fc4', hand: '#e8a23c', pants: '#1f5f9c', shoe: '#5b3d2b', belt: '#5b3d2b', wide: 1.08 }); f.p('head', 'ball', '#e0963a', [0, .5, 0], [1.3, 1.25, 1.25]).p('head', 'cyl', '#b06f22', [0, -.04, 0], [1.15, .22, 1.05]).p('head', 'cyl', '#8a5418', [0, .5, .5], [.86, .3, .86], [PI / 2, 0, 0]).g('head', 'cyl', '#a8ecff', [0, .5, .6], [.68, .16, .68], [PI / 2, 0, 0]);
     for (const k of [-1, 1]) f.p('head', 'box', '#153a5c', [k * .15, .52, .7], [.11, .2, .02]).p('head', 'cyl', '#8a5418', [k * .62, .5, 0], [.4, .16, .4], [0, 0, PI / 2]).p('body', 'cyl', '#e0963a', [k * .26, 1.65, -.52], [.42, 1.1, .42]); f.p('head', 'cyl', '#8a5418', [0, 1.14, 0], [.3, .2, .3]);
     f.p('ra', 'box', '#8fa3b8', [0, -.95, .5], [.14, .14, 1.5]).p('ra', 'arc', '#8fa3b8', [0, -.95, 1.15], [1.2, 1.1, 1.6], [0, PI / 2, -PI / 2]).p('ra', 'ring', '#8fa3b8', [0, -.95, -.35], [.35, .35, .8], [0, PI / 2, 0]); },
-  4: f => { f.joint = PIVOT; f.scale = .62; for (const [j, shape, c, x, y, z, w, h, d, ...q] of PARTS) f.p(j.replace('*', ''), shape, '#' + c, [x, y, z], [w, h, d], q, j.endsWith('*')); },
+  4: f => { f.joint = PIVOT; f.scale = .82 / 1.56; for (const [j, shape, c, x, y, z, w, h, d, ...q] of PARTS) f.p(j.replace('*', ''), shape, '#' + c, [x, y, z], [w, h, d], q, j.endsWith('*')); },
   5: f => { // người gỗ
     base(f, { top: '#7a5230', hand: '#5f3f24', pants: '#6b4729', shoe: '#4f341d', wide: 1.12 }); f.p('head', 'box', '#8a5f38', [0, .4, 0], [.96, .86, .86]); for (const k of [-1, 1]) f.g('head', 'box', '#c8ff6a', [k * .22, .46, .44], [.2, .16, .04]).p('body', 'box', '#5fbf4a', [k * .62, 2.24, 0], [.5, .3, .7]).p('head', 'box', '#6b4729', [k * .52, .9, 0], [.14, .5, .14], [0, 0, -k * .5]); f.p('head', 'box', '#4f341d', [0, .18, .44], [.36, .08, .03]);
     f.p('head', 'box', '#3f9a3a', [0, 1.1, 0], [1.4, .55, 1.3]).p('head', 'box', '#5fbf4a', [.1, 1.5, -.05], [.95, .5, .9]).p('head', 'ball', '#ff6a5e', [.5, 1.05, .62], .24).p('head', 'ball', '#ff6a5e', [-.4, 1.4, .45], .22).p('body', 'box', '#5fbf4a', [.2, 1.5, .33], [.4, .16, .05]).p('body', 'box', '#5fbf4a', [-.2, 1.7, -.34], [.5, .2, .06]); f.both((k, a, l) => f.p(a, 'box', '#5fbf4a', [k * .2, -.4, 0], [.1, .3, .3]).p(l, 'box', '#4f341d', [k * .25, -.92, .2], [.2, .2, .5])); },
@@ -104,19 +106,7 @@ const MODEL = {
   12: f => { // cục tẩy sống
     base(f, { top: '#f4f0ff', hand: '#ffffff', pants: '#4a3c78', shoe: '#2f2650', belt: '#b06bff' }); f.p('head', 'box', '#ff8fb0', [0, .95, 0], [1.2, .5, .95]).p('head', 'box', '#5f6fd8', [0, .55, 0], [1.24, .4, .99]).p('head', 'box', '#ffffff', [0, .2, 0], [1.2, .5, .95]).p('head', 'box', '#ffffff', [0, .55, .5], [1.25, .1, .02]); for (const k of [-1, 1]) f.p('head', 'box', '#241a2e', [k * .26, .3, .49], [.15, .24, .03]).p('head', 'box', '#ff9a9a', [k * .44, .12, .49], [.16, .08, .02]); f.p('head', 'box', '#241a2e', [0, .14, .49], [.2, .05, .02]);
     f.p('body', 'box', '#b06bff', [0, 1.95, .34], [.36, .18, .08]).p('body', 'box', '#8a45e0', [0, 1.95, .37], [.12, .2, .08]).p('body', 'cyl', '#ffc94f', [0, 1.8, -.48], [.36, 1.9, .36], [0, 0, .6]).p('body', 'cone', '#f2d3a0', [-.68, 2.78, -.48], [.36, .4, .36], [0, 0, .6]).p('body', 'cyl', '#ff8fb0', [.58, .95, -.48], [.36, .2, .36], [0, 0, .6]); },
-  13: f => { // người gác đèn đêm: áo cánh cứng xanh chàm, bụng là đèn lồng khung đồng, gậy treo đèn giấy
-    const ink = '#27305e', ink2 = '#3a4788', brass = '#c98f3a', coral = '#f0705a', skin = '#c98d62', lit = '#ffd35c', hot = '#fff3b8';
-    f.g('body', 'ball', lit, [0, 1.42, .06], [1.24, 1.3, 1.1]).g('body', 'ball', hot, [0, 1.38, .24], [.8, .86, .86]); for (const y of [.92, 1.44, 1.92]) f.p('body', 'ring', brass, [0, y, .06], [y === 1.44 ? 1.3 : 1.04, y === 1.44 ? 1.16 : .94, 1], [PI / 2, 0, 0]);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + .52; f.p('body', 'box', brass, [Math.cos(a) * .6, 1.42, .06 + Math.sin(a) * .54], [.07, .96, .07]); } f.p('body', 'cyl', ink, [0, .82, .04], [.94, .16, .84]).p('body', 'cyl', ink, [0, 2.06, 0], [1.06, .26, .82]);
-    // cánh cứng hai vạt sau lưng, có đốm sáng
-    for (const k of [-1, 1]) { f.p('body', 'ball', ink2, [k * .4, 1.42, -.46], [.86, 1.9, .5], [.12, 0, k * .16]).p('body', 'ball', ink, [k * .46, .72, -.54], [.6, .8, .36], [.2, 0, k * .24]); for (const [x, y, q] of [[.42, 1.86, .17], [.6, 1.42, .14], [.44, .98, .12]]) f.g('body', 'ball', lit, [k * x, y, -.7], q); }
-    f.p('body', 'cyl', coral, [0, 2.24, .02], [1, .22, .86]).p('body', 'box', coral, [.3, 1.86, .56], [.26, .62, .1], [-.1, 0, -.1]).p('body', 'box', '#ffd9b0', [.33, 1.6, .6], [.27, .1, .1], [-.1, 0, -.1]);
-    f.both((k, a, l) => { f.p(a, 'box', ink, [0, -.26, 0], [.4, .68, .46]).p(a, 'ball', ink2, [0, .06, 0], [.62, .42, .66]).p(a, 'box', brass, [0, -.6, 0], [.46, .1, .52]).p(a, 'box', skin, [0, -.8, 0], [.36, .32, .4]); f.p(l, 'box', ink, [0, -.44, 0], [.42, .5, .46]).p(l, 'box', coral, [0, -.66, 0], [.48, .1, .52]).p(l, 'box', '#4a3426', [0, -.85, .06], [.48, .3, .64]); });
-    // mặt nâu, tóc chàm vuốt ngược, kính tròn bằng đồng đẩy lên trán, râu đốm sáng
-    head(f, { skin, eye: '#2a1d14', brow: '#1c2347', blush: '#e08a62' }); f.p('head', 'box', ink, [0, .86, -.06], [.96, .3, .92]).p('head', 'box', ink, [0, .5, -.4], [.96, .66, .2]); for (const [x, y, z, r] of [[-.24, 1.1, -.2, .35], [.04, 1.2, -.22, 0], [.3, 1.08, -.2, -.35]]) f.p('head', 'pyr', ink2, [x, y, z], [.34, .5, .34], [-.5, 0, r]);
-    for (const k of [-1, 1]) f.p('head', 'box', ink, [k * .44, .56, -.12], [.1, .5, .56]); f.p('head', 'box', '#4a3426', [0, .84, .02], [1, .12, .98]); for (const k of [-1, 1]) f.p('head', 'cyl', brass, [k * .23, .86, .5], [.4, .12, .4], [PI / 2, 0, 0]).g('head', 'cyl', '#a8f0e0', [k * .23, .86, .57], [.28, .04, .28], [PI / 2, 0, 0]).p('head', 'box', ink, [k * .28, 1.36, .22], [.06, .62, .06], [.35, 0, -k * .35]).g('head', 'ball', lit, [k * .4, 1.7, .34], .26);
-    // lồng đèn nhỏ màu vàng cầm tay
-    f.p('ra', 'arc', brass, [.02, -.98, .34], [.5, .5, .9]).p('ra', 'cyl', brass, [.02, -1.02, .34], [.36, .08, .36]).g('ra', 'ball', '#ffd23e', [.02, -1.32, .34], [.66, .6, .66]).g('ra', 'ball', hot, [.02, -1.32, .34], [.68, .22, .68]).p('ra', 'cyl', brass, [.02, -1.62, .34], [.32, .08, .32]).p('ra', 'box', coral, [.02, -1.82, .34], [.07, .34, .07]); },
+  13: domDom,
   14: f => { // võ sĩ quyền anh
     base(f, { skin: '#c98a5c', top: '#c98a5c', sleeve: '#c98a5c', pants: '#2f6fd8', shoe: '#ffffff', belt: '#ffffff' }); head(f, { skin: '#c98a5c', eye: '#241a2e', brow: '#241a2e', angry: -.35 }); f.p('head', 'box', '#2f6fd8', [0, .84, -.02], [1.02, .34, .98]).p('head', 'box', '#2f6fd8', [0, .45, -.42], [1.02, .7, .2]).p('head', 'box', '#ffffff', [0, .84, .48], [.4, .16, .02]); for (const k of [-1, 1]) f.p('head', 'box', '#2f6fd8', [k * .48, .42, 0], [.14, .56, .7]).p('body', 'box', '#ffffff', [k * .54, .82, 0], [.08, .5, .68]);
     f.p('body', 'box', '#2f6fd8', [0, .92, 0], [1.16, .3, .7]).p('body', 'box', '#b87848', [0, 1.7, .32], [.05, .5, .02]).p('body', 'box', '#b87848', [0, 1.42, .32], [.5, .04, .02]); f.both((k, a) => f.p(a, 'ball', '#e02f2f', [0, -.95, .06], [.92, .95, 1]).p(a, 'box', '#e02f2f', [-k * .34, -.86, .2], [.24, .4, .34]).p(a, 'cyl', '#ffffff', [0, -.52, 0], [.62, .2, .66])); },
@@ -207,7 +197,7 @@ const PUNCH = new Set([9, 14, 22, 33, 34]), AIM = new Set([3, 17, 23, 25, 30]);
 export function pose(J, id, t, a, side) {
   const s = Math.sin(t * 2.2 + id); J.body.position.y = s * .025; J.body.rotation.set(-a * .08, 0, 0); J.head.rotation.set(s * .03, Math.sin(t * .7 + id) * .12 * (1 - a), 0);
   let l = -s * .05, r = s * .05; if (PUNCH.has(id)) { l = side < 0 ? -a * 1.7 : -.35; r = side > 0 ? -a * 1.7 : -.35; J.body.rotation.y = -side * a * .35; } else if (id === 4) { l = -s * .04 - a * .5; r = s * .04 - a * 1; } else if (AIM.has(id)) { r = -.25 - a * 1.35; l -= a * .3; } else if (id === 24) { l = -a * 1.5; r = -a * 1.1; } else if (id === 5 || id === 10 || id === 32) { r = -a * 1.2; l = -a * 2.2; } else { l -= a * 2.3; r -= a * .9; }
-  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 13) { r = -1.05 - a * .9; l = .1 - a * 1.2; }
+  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
   if (id === 1) { J.body.position.y = .42 + Math.sin(t * 1.8) * .1; J.ll.rotation.set(Math.sin(t * 2.3) * .05, 0, Math.sin(t * 2.7) * .06 + a * .12); J.rl.rotation.set(Math.cos(t * 2.1) * .05, 0, Math.sin(t * 2.7 + 1.4) * .06 - a * .12); }
-  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12);
+  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
 }

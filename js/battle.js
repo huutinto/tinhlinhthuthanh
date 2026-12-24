@@ -14,10 +14,11 @@ import { makeMonster, walk } from './monsters.js';
 import { WORLDS } from './worlds.js';
 
 const G = {
-  star: new THREE.OctahedronGeometry(1), shield: new THREE.IcosahedronGeometry(.85, 1), box: BOX, cyl: new THREE.CylinderGeometry(1, 1.12, 1, 8),
+  star: new THREE.OctahedronGeometry(1), shield: new THREE.IcosahedronGeometry(.85, 1), box: BOX,
   ring: new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), disc: new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
 };
-export const art = id => ANH[id] || `assets/units/${String(id).padStart(2, '0')}.webp`;
+export const ava = id => ANH[id] ? `<img class="ava" src="${ANH[id]}" alt="" draggable="false">` : `<img src="${art(id)}" alt="" draggable="false">`;
+export const art = id => `assets/units/${String(id).padStart(2, '0')}.webp`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), snap = v => Math.round(v * 2) / 2, BIG = 1.75;
 
 // Phần dùng chung cho trận thật và khung xem chiêu
@@ -42,8 +43,7 @@ export class View {
   }
   addUnit(u) {
     const g = new THREE.Group(); g.position.set(u.x, 0, u.z);
-    this.mesh(G.cyl, '#39324f', 0, .16, 0, 1.15, .34, 1.15, g); this.mesh(G.cyl, u.d.color, 0, .38, 0, .95, .14, .95, g);
-    const { root: body, J } = makeFigure(u.id); body.position.y = .42; body.traverse(m => { m.userData.u = u; });
+    const { root: body, J } = makeFigure(u.id); body.traverse(m => { m.userData.u = u; });
     // đứng yên, mặt quay về đoạn đường gần nhất
     let near = 1e9, face = 0; for (let d = 0; d < this.sim.path.len; d += 1) { const p = this.sim.path.at(d), q = Math.hypot(p.x - u.x, p.z - u.z); if (q < near) { near = q; face = Math.atan2(p.x - u.x, p.z - u.z); } }
     body.rotation.y = face; g.add(body); this.scene.add(g); this.uv.set(u.uid, { g, body, J, u, pop: 0, atk: 9, face, side: 1 });
@@ -86,7 +86,7 @@ export class View {
       case 'kill': this.burst(v.e.x, v.e.k.fly ? 4.6 : 1.2, v.e.z, v.e.k.color, v.e.k.boss ? 40 : 7, v.e.k.boss ? 7 : 3); if (!this.demo) this.pop(v.e.x, 2, v.e.z, '+' + v.gold, '#ffd75e'); if (!this.demo) sfx('kill'); this.hooks.change(); break;
       case 'leak': this.shake = .5; this.burst(v.e.x, 1.5, v.e.z, '#ff5b6e', 14, 4); sfx('leak'); this.hooks.change(); break;
       case 'wave': sfx('wave'); this.hooks.change(); break;
-      case 'waveEnd': this.hooks.toast(`Xong đợt ${v.wave}, thưởng ${v.gold} vàng`); sfx('coin'); this.hooks.change(); break;
+      case 'waveEnd': for (const u of this.sim.units) if (u.d.kind === 'farm') { const o = this.uv.get(u.uid); if (o) o.atk = 0; this.vfx.pulse(u, new THREE.Vector3(u.x, 2.4, u.z), []); this.pop(u.x, 5.6, u.z, `+${u.s.gold} vàng`, '#ffd75e', 1); } this.hooks.toast(`Xong đợt ${v.wave}, thưởng ${v.gold} vàng`); sfx('coin'); this.hooks.change(); break;
       case 'over': this.hooks.over(v.win); break;
     }
     this.sim.events.length = 0;
@@ -123,7 +123,7 @@ export class View {
       if (e.dots.size && (o.dt = (o.dt || 0) - gdt) <= 0) { o.dt = .3; const p = o.g.position; this.vfx.rise({ x: p.x, z: p.z }, .8, '#9be86a', { n: 1, geo: 'ball', s: .2, h: e.k.fly ? 5.5 : 3, T: .8 }); }
     }
     for (const [id, o] of this.ev) if (!live.has(id)) { this.scene.remove(o.g); this.ev.delete(id); }
-    for (const u of this.sim.units) if (u.d.kind === 'support' || u.d.kind === 'farm') {
+    for (const u of this.sim.units) if (u.d.kind === 'support' || u.d.kind === 'farm' && this.demo) {
       if ((u.aura = (u.aura ?? .3) - gdt) > 0) continue; u.aura = 2.6; const o = this.uv.get(u.uid); if (o) o.atk = 0;
       const near = u.d.kind === 'farm' ? [] : this.sim.units.filter(a => a !== u && a.d.dmg && Math.hypot(a.x - u.x, a.z - u.z) <= u.s.range).slice(0, 6);
       this.vfx.pulse(u, new THREE.Vector3(u.x, 2.4, u.z), near.map(a => new THREE.Vector3(a.x, 2, a.z)));
@@ -261,7 +261,7 @@ export class Battle extends View {
     let x, z, r, col = '#ffffff'; const hover = this.placing && this.mouse && this.aim(this.mouse);
     if (hover) {
       x = snap(hover.x); z = snap(hover.z); r = byId[this.placing].range; const bad = this.sim.placeError(this.placing, x, z); col = bad ? '#ff4d5e' : '#7dffb0';
-      this.ghost.position.set(x, .42, z); this.ghost.rotation.y = this.yaw; this.ghostMat.color.set(bad ? '#ff9aa5' : '#fff');
+      this.ghost.position.set(x, 0, z); this.ghost.rotation.y = this.yaw; this.ghostMat.color.set(bad ? '#ff9aa5' : '#fff');
     } else if (this.selected) { x = this.selected.x; z = this.selected.z; r = this.selected.s.range; }
     this.ghost.visible = !!hover; this.rangeDisc.visible = this.rangeRing.visible = r > 0;
     if (r) { this.rangeDisc.position.set(x, .2, z); this.rangeRing.position.set(x, .22, z); this.rangeDisc.scale.setScalar(r); this.rangeRing.scale.setScalar(r); this.rangeDisc.material.color.set(col); this.rangeRing.material.color.set(col); }

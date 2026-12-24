@@ -1,5 +1,5 @@
 import { UNITS, byId, RARITY, STARTERS, TEAM, PITY, COST1, COST10, MAX_STAR, MAX_LEVEL } from './data.js';
-import { Battle, Demo, art, short } from './battle.js';
+import { Battle, Demo, art, ava, short } from './battle.js';
 import { WORLDS, STAGE_COUNT, makeStage, reward, starsFor } from './worlds.js';
 import { ULT } from './ult.js';
 import { sfx, setMuted } from './sound.js';
@@ -23,7 +23,7 @@ let tab = 'home', battle = null, demo = null, stage = null, world = 0, mode = 't
 if (codeIn) tab = 'room';
 const stars = n => '★'.repeat(n) + '☆'.repeat(MAX_STAR - n);
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
-const card = (id, extra = "") => { const u = byId[id]; return `<img src="${art(id)}" alt="" loading="lazy" draggable="false"><b>${u.name}</b>${extra}`; };
+const card = (id, extra = "") => { const u = byId[id]; return `${ava(id)}<b>${u.name}</b>${extra}`; };
 const FULL = new URLSearchParams(location.search).has('full');   // thêm ?full vào link để mở hết màn khi thử game
 const starOf = (w, n) => save.cleared[`${w}-${n}`] || 0;
 const worldOpen = w => FULL || w === 0 || starOf(w - 1, 4) > 0;      // thắng màn 5 của thế giới trước là mở thế giới sau
@@ -84,7 +84,7 @@ function info(id) {                 // khung xem chiêu kèm chỉ số
   const u = byId[id], has = id in save.owned, inTeam = save.team.includes(id), d = $('#dialog');
   const rows = [['Kiểu chiêu', KIND[u.kind]], ['Hiệu ứng', effects(u)], ['Đánh được', u.dmg ? (u.air ? 'Quái đất và quái bay' : 'Chỉ quái đất') : 'Không tấn công'], ['Tuyệt chiêu', ULT[id] ? `${ULT[id].name}, hồi ${ULT[id].cd} giây` : 'Không có, chỉ hỗ trợ đồng đội'], u.dmg && ['Sát thương', `${u.dmg}, ${(1 / u.cd).toFixed(1)} đòn/giây`], u.kind !== 'farm' && ['Tầm', u.range], ['Giá đặt', u.cost + ' vàng']].filter(Boolean);
   if (!d.querySelector('.demo')) d.innerHTML = '<div class="demo"><canvas></canvas><canvas></canvas><button data-step="-1" aria-label="Nhân vật trước">‹</button><button data-step="1" aria-label="Nhân vật sau">›</button></div><div class="info"></div>';
-  d.querySelector('.info').innerHTML = `<header style="--c:${RARITY[u.rarity].color}"><img src="${art(id)}" alt=""><div><h2>${u.name}</h2><p class="rar">${u.rarity} ${RARITY[u.rarity].name}${has ? ' ' + stars(save.owned[id]) : ', chưa có'}</p><p>${u.desc}</p></div></header>${ULT[id] ? `<button class="cta hot ultbtn" data-ultdemo>Xem tuyệt chiêu: ${ULT[id].name}<small>${ULT[id].desc}</small></button>` : ''}<dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
+  d.querySelector('.info').innerHTML = `<header style="--c:${RARITY[u.rarity].color}">${ava(id)}<div><h2>${u.name}</h2><p class="rar">${u.rarity} ${RARITY[u.rarity].name}${has ? ' ' + stars(save.owned[id]) : ', chưa có'}</p><p>${u.desc}</p></div></header>${ULT[id] ? `<button class="cta hot ultbtn" data-ultdemo>Xem tuyệt chiêu: ${ULT[id].name}<small>${ULT[id].desc}</small></button>` : ''}<dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl>
     <div class="row">${has ? `<button class="cta" data-team="${id}">${inTeam ? 'Bỏ khỏi đội' : 'Thêm vào đội'}</button>` : ''}<button class="ghost" data-close>Đóng</button></div>`;
   d.dataset.unit = id; if (!d.open) d.showModal();
   try { if (demo) demo.setUnit(id); else { const [a, b] = d.querySelectorAll('.demo canvas'); demo = new Demo(a, b, id); window.__demo = demo; } } catch (e) { console.error(e); d.querySelector('.demo').hidden = true; }
@@ -178,7 +178,7 @@ clock.onmessage = () => {
   if (nb % 3 === 0 && !battle.sim.over && !battle.paused) autoUlt();
 };
 function cutin(u, U) {               // bảng tên chiêu nép bên trái, không che giữa màn hình
-  const c = $('#cut'); c.innerHTML = `<img src="${art(u.id)}" alt=""><div><small>${u.d.name}</small><b>${U.name}</b></div>`; c.style.setProperty('--c', RARITY[u.d.rarity].color); c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+  const c = $('#cut'); c.innerHTML = `${ava(u.id)}<div><small>${u.d.name}</small><b>${U.name}</b></div>`; c.style.setProperty('--c', RARITY[u.d.rarity].color); c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
 }
 const held = {};                     // tự tung chiêu: chờ có từ 3 quái hoặc trùm, tối đa 3 giây
 function autoUlt() {
@@ -205,9 +205,9 @@ function panel() {
   const u = battle.selected, p = $('#panel'); p.hidden = !u; $('#game').classList.toggle('sel', !!u); if (!u) return;
   const s = battle.sim, mine = u.o === s.me, c = s.upCost(u), a = s.stats(u), n = c == null ? null : s.stats(u, u.level + 1), d = u.d, U = ULT[u.id], pct = v => Math.round(v * 100) + '%';
   const row = (t, f) => `<div><dt>${t}</dt><dd>${f(a)}${n && f(n) !== f(a) ? ` <ins>${f(n)}</ins>` : ''}</dd></div>`, owner = net && !mine ? net.who(u.o)?.name : '';
-  p.innerHTML = `<button class="x" data-unselect aria-label="Đóng">×</button><header style="--c:${RARITY[d.rarity].color}"><div class="face"><img src="${art(u.id)}" alt=""></div><div><h3>${d.name}</h3><p>${'★'.repeat(u.level)}<s>${'★'.repeat(MAX_LEVEL - u.level)}</s></p><p>${KIND[d.kind]}${owner ? `, của ${esc(owner)}` : ''}</p></div></header>
+  p.innerHTML = `<button class="x" data-unselect aria-label="Đóng">×</button><header style="--c:${RARITY[d.rarity].color}"><div class="face">${ava(u.id)}</div><div><h3>${d.name}</h3><p>${'★'.repeat(u.level)}<s>${'★'.repeat(MAX_LEVEL - u.level)}</s></p><p>${KIND[d.kind]}${owner ? `, của ${esc(owner)}` : ''}</p></div></header>
     <dl>${d.dmg ? row('Sát thương', x => short(x.dmg * (1 + (u.buff || 0)))) : ''}${d.dot ? row('Độc mỗi giây', x => short(x.dot)) : ''}${d.dmg ? `<div><dt>Tốc đánh</dt><dd>${((1 + (u.haste || 0)) / a.cd).toFixed(1)}/giây</dd></div>` : ''}${d.buff ? row('Tăng sát thương', x => pct(x.buff)) : ''}${d.haste ? row('Tăng tốc đánh', x => pct(x.haste)) : ''}${d.gold ? row('Vàng mỗi đợt', x => x.gold) : row('Tầm đánh', x => x.range.toFixed(1))}${d.dmg ? `<div><dt>Đã gây</dt><dd>${short(u.dealt)}</dd></div>` : ''}</dl>
-    ${U ? `<div class="ultrow"><span class="cool" style="--c:${RARITY[d.rarity].color}"><img src="${art(u.id)}" alt=""><em></em></span><div><b>${U.name}</b><small>${U.desc}</small></div></div>` : ''}
+    ${U ? `<div class="ultrow"><span class="cool" style="--c:${RARITY[d.rarity].color}">${ava(u.id)}<em></em></span><div><b>${U.name}</b><small>${U.desc}</small></div></div>` : ''}
     ${mine ? `<div class="acts">${U ? `<div class="row"><button class="cta hot" data-ult="${u.id}">Tung chiêu</button><button class="tog" data-autoult="${u.id}" aria-pressed="${!!save.auto[u.id]}">Auto: ${save.auto[u.id] ? 'BẬT' : 'TẮT'}</button></div>` : ''}
     <div class="row"><button class="cta up" data-up ${c == null || s.money < c ? 'disabled' : ''}>${c == null ? 'Cấp tối đa' : `Nâng cấp<small>${c} vàng</small>`}</button><button class="cta sell" data-sell>Bán<small>+${s.sellValue(u)} vàng</small></button></div>${d.dmg ? `<button class="tog wide" data-target>Ưu tiên: ${TARGET[u.target]}</button>` : ''}</div>` : ''}`; if (U) cool();
 }
