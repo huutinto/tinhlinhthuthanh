@@ -17,8 +17,9 @@ const G = {
   star: new THREE.OctahedronGeometry(1), shield: new THREE.IcosahedronGeometry(.85, 1), box: BOX,
   ring: new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), disc: new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
 };
-export const ava = id => ANH[id] ? `<img class="ava" src="${ANH[id]}" alt="" draggable="false">` : `<img src="${art(id)}" alt="" draggable="false">`;
-export const art = id => `assets/units/${String(id).padStart(2, '0')}.webp`;
+export const ava = id => ANH[id] ? `<img class="ava" src="${ANH[id]}${BAN}" alt="" draggable="false">` : `<img src="${art(id)}" alt="" draggable="false">`;
+const BAN = new URL(import.meta.url).search; // số phiên bản, để trình duyệt không dùng lại ảnh cũ
+export const art = id => `assets/units/${String(id).padStart(2, '0')}.webp${BAN}`;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), snap = v => Math.round(v * 2) / 2, BIG = 1.75;
 
 // Phần dùng chung cho trận thật và khung xem chiêu

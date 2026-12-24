@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PARTS, PIVOT } from './phu-thuy-mua.js';
 import { phongLinh, GUSTS } from './phong-linh.js';
+import { diaChan, CLOTHS, haoQuang34, bay34 } from './dia-chan.js';
 import { keoNgot, CREAMS } from './keo-ngot.js';
 import { domDom, FRILLS } from './dom-dom.js';
 
@@ -9,7 +10,7 @@ const SRC = {
   box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.IcosahedronGeometry(.5, 1), cyl: new THREE.CylinderGeometry(.5, .5, 1, 10), cone: new THREE.ConeGeometry(.5, 1, 10),
   pyr: new THREE.ConeGeometry(.6, 1, 4).rotateY(Math.PI / 4), octa: new THREE.OctahedronGeometry(.5), ring: new THREE.TorusGeometry(.5, .07, 6, 18), arc: new THREE.TorusGeometry(.5, .07, 6, 14, Math.PI),
 };
-Object.assign(SRC, FRILLS, GUSTS, CREAMS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
+Object.assign(SRC, FRILLS, GUSTS, CREAMS, CLOTHS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
 SRC.cylx = new THREE.CylinderGeometry(.5, .5, 1, 14).rotateZ(-Math.PI / 2);
 for (const k in SRC) if (SRC[k].index) SRC[k] = SRC[k].toNonIndexed();
 export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -155,9 +156,7 @@ const MODEL = {
     for (const [k, c, d, e] of [[-1, '#ef4a55', '#a82a38', '#ffe14d'], [1, '#3f7fe8', '#2650a8', '#a8f0ff']]) { const x = k * .68, a = k < 0 ? 'la' : 'ra', l = k < 0 ? 'll' : 'rl', dx = x - JOINT[a][0], lx = x - JOINT[l][0];
       f.p('body', 'box', c, [x, 1.05, 0], [.9, .85, .66]).p('body', 'box', '#e8ecf4', [x, 1.08, .34], [.5, .4, .03]).g('body', 'octa', e, [x, 1.08, .37], [.24, .24, .1]).p('body', 'box', d, [x, 1.05, -.4], [.6, .6, .2]).p('head', 'box', c, [x, -.35, 0], [1, .8, .86]).p('head', 'box', '#1c2030', [x, -.36, .43], [.8, .46, .04]); for (const s of [-1, 1]) f.g('head', 'box', e, [x + s * .2, -.34, .46], [.16, .24, .02]).p('head', 'cyl', d, [x + s * .54, -.35, 0], [.36, .12, .36], [0, 0, PI / 2]); f.p('head', 'box', d, [x, .2, 0], [.07, .4, .07]).g('head', 'ball', e, [x, .45, 0], .26);
       f.p(a, 'box', d, [k * .5 + dx, -1, 0], [.26, .7, .34]).p(a, 'ball', '#e8ecf4', [k * .5 + dx, -1.4, .04], .44); for (const s of [-1, 1]) f.p(l, 'box', d, [lx + s * .22, -.68, 0], [.28, .5, .4]).p(l, 'box', '#e8ecf4', [lx + s * .22, -.92, .06], [.36, .2, .56]); } },
-  34: f => { // người lùn mũi khoan
-    f.scale = .98; base(f, { top: '#7a5a2a', sleeve: '#a8402f', pants: '#4a3a24', shoe: '#2a2014', belt: '#ffc94f', wide: 1.3 }); head(f, { eye: '#3a2a1a', brow: '#c8702a', mouth: null, w: .94 }); f.p('head', 'box', '#e08a3a', [0, .02, .3], [1.04, .62, .5]).p('head', 'box', '#e08a3a', [0, -.4, .34], [.7, .5, .4]).p('head', 'box', '#c8702a', [0, .2, .54], [.6, .14, .08]).p('head', 'box', '#d99a68', [0, .34, .48], [.22, .2, .2]).p('head', 'box', '#7a8a9c', [0, .9, 0], [1.12, .36, 1.06]).p('head', 'box', '#5a6a7c', [0, .76, 0], [1.2, .1, 1.14]).p('head', 'cyl', '#5a6a7c', [0, .95, .58], [.4, .14, .4], [PI / 2, 0, 0]).g('head', 'cyl', '#fff6b0', [0, .95, .66], [.3, .06, .3], [PI / 2, 0, 0]);
-    f.p('body', 'box', '#5a6a7c', [0, 1.65, -.52], [1.1, 1.05, .44]); for (const k of [-1, 1]) f.p('body', 'cyl', '#3a4654', [k * .3, 2.45, -.55], [.2, .7, .2]); f.both((k, a) => f.p(a, 'cyl', '#5a6a7c', [0, -.85, .15], [.72, .5, .72], [PI / 2, 0, 0]).p(a, 'cone', '#c4d2e4', [0, -.85, .95], [.66, 1.2, .66], [PI / 2, 0, 0]).p(a, 'ring', '#8fa3b8', [0, -.85, .65], [.62, .62, 1.6], [.25, 0, 0]).p(a, 'ring', '#8fa3b8', [0, -.85, 1], [.42, .42, 1.6], [.25, 0, 0])); },
+  34: diaChan,
   35: f => { // phi hành gia hư không
     base(f, { top: '#241238', sleeve: '#1a0c2a', hand: '#a13dff', pants: '#1a0c2a', shoe: '#3a1c5c', belt: '#a13dff' }); f.p('head', 'ball', '#3a1c5c', [0, .52, -.05], [1.4, 1.35, 1.3]).p('head', 'ball', '#07030f', [0, .54, .12], [1.2, 1.15, 1.15]); [[-.25, .75, .6], [.2, .62, .66], [.05, .32, .66], [-.3, .4, .6], [.36, .84, .5], [.38, .36, .55]].forEach((p, i) => f.g('head', 'octa', i % 2 ? '#ffffff' : '#d9a8ff', p, i < 2 ? .16 : .1)); f.g('head', 'ring', '#a13dff', [0, .54, .1], [2, 2, .7], [PI / 2 - .3, .2, 0]).g('head', 'ring', '#e0b0ff', [0, .54, .1], [1.65, 1.65, .5], [PI / 2 - .3, .2, 0]);
     f.g('body', 'cyl', '#a13dff', [0, 1.7, .32], [.56, .06, .56], [PI / 2, 0, 0]).p('body', 'cyl', '#07030f', [0, 1.7, .34], [.4, .08, .4], [PI / 2, 0, 0]).p('body', 'box', '#3a1c5c', [0, 1.65, -.52], [.95, 1.1, .44]); for (const k of [-1, 1]) f.g('body', 'box', '#a13dff', [k * .28, 1.65, -.75], [.1, .8, .03]).g('body', 'box', '#d9a8ff', [k * 1.25, 2.7, -.2], .26, [.6, .6, 0]).g('body', 'box', '#a13dff', [k * 1.35, 1, .3], .18, [.4, .9, 0]); },
@@ -173,14 +172,15 @@ export function makeFigure(id, ghost) {
   const { parts, scale, joint } = cache.get(id), root = new THREE.Group(), J = {}; root.scale.setScalar(scale * 1.12);
   for (const k in joint) { const [x, y, z, up = 'body'] = joint[k]; J[k] = new THREE.Group(); J[k].position.set(x, y, z); (k === 'body' ? root : J[up]).add(J[k]); }
   for (const p of parts) { const m = new THREE.Mesh(p.g, ghost || (p.glow ? GLOW : MAT)); m.castShadow = !ghost; J[p.j].add(m); }
+  if (id === 34 && !ghost) haoQuang34(J);
   return { root, J };
 }
 // dáng đứng và động tác ra chiêu. a: 0..1 cường độ đòn, side: tay đang đánh
-const PUNCH = new Set([9, 14, 22, 33, 34]), AIM = new Set([3, 17, 23, 25, 30]);
+const PUNCH = new Set([9, 14, 22, 33]), AIM = new Set([3, 17, 23, 25, 30]);
 export function pose(J, id, t, a, side) {
   const s = Math.sin(t * 2.2 + id); J.body.position.y = s * .025; J.body.rotation.set(-a * .08, 0, 0); J.head.rotation.set(s * .03, Math.sin(t * .7 + id) * .12 * (1 - a), 0);
   let l = -s * .05, r = s * .05; if (PUNCH.has(id)) { l = side < 0 ? -a * 1.7 : -.35; r = side > 0 ? -a * 1.7 : -.35; J.body.rotation.y = -side * a * .35; } else if (id === 4) { l = -s * .04 - a * .5; r = s * .04 - a * 1; } else if (AIM.has(id)) { r = -.25 - a * 1.35; l -= a * .3; } else if (id === 24) { l = -a * 1.5; r = -a * 1.1; } else if (id === 5 || id === 10 || id === 32) { r = -a * 1.2; l = -a * 2.2; } else { l -= a * 2.3; r -= a * .9; }
-  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 21) { r = -.35 - a * 1.5; l = .1 - a * 1.2; } if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
+  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 34) { l = .06 + s * .03 - a * .5; r = -.95 - s * .04 - a * 1.1; J.halo.rotation.z = Math.sin(t * .5) * .12; J.rocks.position.y = Math.sin(t * 1.3) * .07 + a * .25; J.rocks.rotation.y = Math.sin(t * .6) * .07; bay34(J, t, a); J.cape.rotation.set(.06 + Math.sin(t * 1.4) * .04 + a * .12, 0, Math.sin(t * 1.1) * .03); } if (id === 21) { r = -.35 - a * 1.5; l = .1 - a * 1.2; } if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
   if (id === 1) { J.body.position.y = 1.05 + Math.sin(t * 1.6) * .14; J.body.rotation.x = .05 + a * .1; l = -.62 - a * .5; r = -1.12 - a * .4; J.gust.rotation.y = -t * 4 - a * 4; J.coil.rotation.set(Math.sin(t * 1.2) * .025, Math.sin(t * .9) * .07 + a * .5, Math.sin(t * 1.5) * .025); J.coil.position.y = Math.sin(t * 1.8) * .03; J.ll.rotation.x = .16 + Math.sin(t * 1.1) * .08; J.rl.rotation.x = .42 - Math.sin(t * 1.1) * .08; J.body.rotation.y = a * side * .5; }
-  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 21) { J.ra.rotation.z = .42; J.la.rotation.z = -.5 - a * .5; J.spoon.rotation.set(-r + a * .9, 0, -.8); J.bl.rotation.set(Math.sin(t * 1.6) * .03, 0, Math.sin(t * 1.9) * .035 - a * .1); J.br.rotation.set(Math.sin(t * 1.6 + 1) * .03, 0, Math.sin(t * 1.9 + .8) * .035 + a * .1); } if (id === 1) { J.ra.rotation.z = -.5 + a * 1.9; J.la.rotation.z = .62 - a * 1.4; } if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
+  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 34) { J.ra.rotation.z = .62; J.la.rotation.z = -.2 - a * .2; } if (id === 21) { J.ra.rotation.z = .42; J.la.rotation.z = -.5 - a * .5; J.spoon.rotation.set(-r + a * .9, 0, -.8); J.bl.rotation.set(Math.sin(t * 1.6) * .03, 0, Math.sin(t * 1.9) * .035 - a * .1); J.br.rotation.set(Math.sin(t * 1.6 + 1) * .03, 0, Math.sin(t * 1.9 + .8) * .035 + a * .1); } if (id === 1) { J.ra.rotation.z = -.5 + a * 1.9; J.la.rotation.z = .62 - a * 1.4; } if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
 }
