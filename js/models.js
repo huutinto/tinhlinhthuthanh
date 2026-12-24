@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PARTS, PIVOT } from './phu-thuy-mua.js';
 import { phongLinh, GUSTS } from './phong-linh.js';
+import { thanAnh, NIGHT, haoQuang2, dang2 } from './than-anh.js';
 import { diaChan, CLOTHS, haoQuang34, bay34 } from './dia-chan.js';
 import { keoNgot, CREAMS } from './keo-ngot.js';
 import { domDom, FRILLS } from './dom-dom.js';
@@ -10,7 +11,7 @@ const SRC = {
   box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.IcosahedronGeometry(.5, 1), cyl: new THREE.CylinderGeometry(.5, .5, 1, 10), cone: new THREE.ConeGeometry(.5, 1, 10),
   pyr: new THREE.ConeGeometry(.6, 1, 4).rotateY(Math.PI / 4), octa: new THREE.OctahedronGeometry(.5), ring: new THREE.TorusGeometry(.5, .07, 6, 18), arc: new THREE.TorusGeometry(.5, .07, 6, 14, Math.PI),
 };
-Object.assign(SRC, FRILLS, GUSTS, CREAMS, CLOTHS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
+Object.assign(SRC, FRILLS, GUSTS, CREAMS, CLOTHS, NIGHT); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
 SRC.cylx = new THREE.CylinderGeometry(.5, .5, 1, 14).rotateZ(-Math.PI / 2);
 for (const k in SRC) if (SRC[k].index) SRC[k] = SRC[k].toNonIndexed();
 export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -57,9 +58,7 @@ const PI = Math.PI;
 /* ---- 36 nhân vật ---- */
 const MODEL = {
   1: phongLinh,
-  2: f => { // ninja bóng đêm
-    base(f, { top: '#2b2140', sleeve: '#1e1730', hand: '#4b3a78', pants: '#1e1730', shoe: '#120d1e', belt: '#8a5cff' }); f.p('head', 'box', '#1e1730', [0, .46, -.02], [.98, .98, .94]).p('head', 'box', '#f2c39a', [0, .52, .45], [.74, .26, .06]); for (const k of [-1, 1]) f.g('head', 'box', '#b48aff', [k * .2, .52, .49], [.2, .1, .03], [0, 0, k * .2]).p('body', 'box', '#c9c4dc', [k * .3, 2.35, -.5], [.1, 1.2, .05], [0, 0, -k * .7]).p('body', 'box', '#8a5cff', [k * .05, 1.95, -.5], [.14, .4, .12], [0, 0, -k * .7]);
-    f.p('body', 'box', '#8a5cff', [0, 2.24, 0], [1.02, .24, .84]).p('body', 'box', '#8a5cff', [.3, 1.7, -.5], [.26, 1.1, .07], [.25, 0, .15]).p('body', 'box', '#6a3fe0', [.62, 1.55, -.55], [.24, .9, .07], [.35, 0, .3]).p('head', 'box', '#8a5cff', [0, .78, .02], [1.02, .14, .98]); f.both((k, a) => f.p(a, 'box', '#8a5cff', [0, -.55, 0], [.46, .1, .54])); },
+  2: thanAnh,
   3: f => { // thợ lặn mũ đồng
     base(f, { top: '#2c7fc4', hand: '#e8a23c', pants: '#1f5f9c', shoe: '#5b3d2b', belt: '#5b3d2b', wide: 1.08 }); f.p('head', 'ball', '#e0963a', [0, .5, 0], [1.3, 1.25, 1.25]).p('head', 'cyl', '#b06f22', [0, -.04, 0], [1.15, .22, 1.05]).p('head', 'cyl', '#8a5418', [0, .5, .5], [.86, .3, .86], [PI / 2, 0, 0]).g('head', 'cyl', '#a8ecff', [0, .5, .6], [.68, .16, .68], [PI / 2, 0, 0]);
     for (const k of [-1, 1]) f.p('head', 'box', '#153a5c', [k * .15, .52, .7], [.11, .2, .02]).p('head', 'cyl', '#8a5418', [k * .62, .5, 0], [.4, .16, .4], [0, 0, PI / 2]).p('body', 'cyl', '#e0963a', [k * .26, 1.65, -.52], [.42, 1.1, .42]); f.p('head', 'cyl', '#8a5418', [0, 1.14, 0], [.3, .2, .3]);
@@ -172,7 +171,7 @@ export function makeFigure(id, ghost) {
   const { parts, scale, joint } = cache.get(id), root = new THREE.Group(), J = {}; root.scale.setScalar(scale * 1.12);
   for (const k in joint) { const [x, y, z, up = 'body'] = joint[k]; J[k] = new THREE.Group(); J[k].position.set(x, y, z); (k === 'body' ? root : J[up]).add(J[k]); }
   for (const p of parts) { const m = new THREE.Mesh(p.g, ghost || (p.glow ? GLOW : MAT)); m.castShadow = !ghost; J[p.j].add(m); }
-  if (id === 34 && !ghost) haoQuang34(J);
+  if (id === 34 && !ghost) haoQuang34(J); if (id === 2 && !ghost) haoQuang2(J);
   return { root, J };
 }
 // dáng đứng và động tác ra chiêu. a: 0..1 cường độ đòn, side: tay đang đánh
@@ -180,7 +179,7 @@ const PUNCH = new Set([9, 14, 22, 33]), AIM = new Set([3, 17, 23, 25, 30]);
 export function pose(J, id, t, a, side) {
   const s = Math.sin(t * 2.2 + id); J.body.position.y = s * .025; J.body.rotation.set(-a * .08, 0, 0); J.head.rotation.set(s * .03, Math.sin(t * .7 + id) * .12 * (1 - a), 0);
   let l = -s * .05, r = s * .05; if (PUNCH.has(id)) { l = side < 0 ? -a * 1.7 : -.35; r = side > 0 ? -a * 1.7 : -.35; J.body.rotation.y = -side * a * .35; } else if (id === 4) { l = -s * .04 - a * .5; r = s * .04 - a * 1; } else if (AIM.has(id)) { r = -.25 - a * 1.35; l -= a * .3; } else if (id === 24) { l = -a * 1.5; r = -a * 1.1; } else if (id === 5 || id === 10 || id === 32) { r = -a * 1.2; l = -a * 2.2; } else { l -= a * 2.3; r -= a * .9; }
-  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 34) { l = .06 + s * .03 - a * .5; r = -.95 - s * .04 - a * 1.1; J.halo.rotation.z = Math.sin(t * .5) * .12; J.rocks.position.y = Math.sin(t * 1.3) * .07 + a * .25; J.rocks.rotation.y = Math.sin(t * .6) * .07; bay34(J, t, a); J.cape.rotation.set(.06 + Math.sin(t * 1.4) * .04 + a * .12, 0, Math.sin(t * 1.1) * .03); } if (id === 21) { r = -.35 - a * 1.5; l = .1 - a * 1.2; } if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
+  if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 34) { l = .06 + s * .03 - a * .5; r = -.95 - s * .04 - a * 1.1; J.halo.rotation.z = Math.sin(t * .5) * .12; J.rocks.position.y = Math.sin(t * 1.3) * .07 + a * .25; J.rocks.rotation.y = Math.sin(t * .6) * .07; bay34(J, t, a); J.cape.rotation.set(.06 + Math.sin(t * 1.4) * .04 + a * .12, 0, Math.sin(t * 1.1) * .03); } if (id === 2) { r = -1.0 - s * .04 - a * .3; l = .12 + s * .04 - a * 2.3; dang2(J, t, a); } if (id === 21) { r = -.35 - a * 1.5; l = .1 - a * 1.2; } if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
   if (id === 1) { J.body.position.y = 1.05 + Math.sin(t * 1.6) * .14; J.body.rotation.x = .05 + a * .1; l = -.62 - a * .5; r = -1.12 - a * .4; J.gust.rotation.y = -t * 4 - a * 4; J.coil.rotation.set(Math.sin(t * 1.2) * .025, Math.sin(t * .9) * .07 + a * .5, Math.sin(t * 1.5) * .025); J.coil.position.y = Math.sin(t * 1.8) * .03; J.ll.rotation.x = .16 + Math.sin(t * 1.1) * .08; J.rl.rotation.x = .42 - Math.sin(t * 1.1) * .08; J.body.rotation.y = a * side * .5; }
-  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 34) { J.ra.rotation.z = .62; J.la.rotation.z = -.2 - a * .2; } if (id === 21) { J.ra.rotation.z = .42; J.la.rotation.z = -.5 - a * .5; J.spoon.rotation.set(-r + a * .9, 0, -.8); J.bl.rotation.set(Math.sin(t * 1.6) * .03, 0, Math.sin(t * 1.9) * .035 - a * .1); J.br.rotation.set(Math.sin(t * 1.6 + 1) * .03, 0, Math.sin(t * 1.9 + .8) * .035 + a * .1); } if (id === 1) { J.ra.rotation.z = -.5 + a * 1.9; J.la.rotation.z = .62 - a * 1.4; } if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
+  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 2) { J.ra.rotation.z = .6; J.la.rotation.z = -.32 + a * .5; J.sword.rotation.x = .72 - a * .5; } if (id === 34) { J.ra.rotation.z = .62; J.la.rotation.z = -.2 - a * .2; } if (id === 21) { J.ra.rotation.z = .42; J.la.rotation.z = -.5 - a * .5; J.spoon.rotation.set(-r + a * .9, 0, -.8); J.bl.rotation.set(Math.sin(t * 1.6) * .03, 0, Math.sin(t * 1.9) * .035 - a * .1); J.br.rotation.set(Math.sin(t * 1.6 + 1) * .03, 0, Math.sin(t * 1.9 + .8) * .035 + a * .1); } if (id === 1) { J.ra.rotation.z = -.5 + a * 1.9; J.la.rotation.z = .62 - a * 1.4; } if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
 }

@@ -1,6 +1,7 @@
 // Hiệu ứng chiêu. Mỗi nhân vật có một mục riêng trong CAST (theo số thứ tự).
 import * as THREE from 'three';
 import { BOX, lam } from './world.js';
+import { chemThanAnh, ultThanAnh } from './vfx-than-anh.js';
 import { danhDiaChan, ultDiaChan } from './vfx-dia-chan.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, rnd = (a, b) => a + Math.random() * (b - a);
@@ -140,7 +141,7 @@ const CAST = {
     for (let i = 0; i < 5; i++) { const h = .3 + i * .55, r = .3 + (i / 4) ** 1.3 * 1.05; F.add('funnel', i % 2 ? '#ffffff' : '#4fa878', T, () => {}, (m, k) => { const p = at(k), g = live(k); m.position.set(p.x + Math.sin(k * 20 + i) * .1 * i, h + drop(k), p.z + Math.cos(k * 20 + i) * .1 * i); m.rotation.y = -k * 32 - i * .9; m.scale.set(r * g + .01, .62, r * g + .01); m.material.opacity = .72 * g; }, .72); }
     for (let j = 0; j < 3; j++) F.ribbon(T * .94, .3, ['#ffffff', '#2f8a5c', '#eaf8c4'][j], .2, q => { const t = j * 2.094 - q * 30, u = .5 + .5 * Math.sin(q * 21 + j * 2), r = .35 + u * 1.05, p = at(q); return p.add(V(Math.cos(t) * r, .3 + u * 2.3 + drop(q), Math.sin(t) * r)); }, .95, 20);
     for (let i = 1; i < 6; i++) F.wait(T * i / 6, () => { const p = at(i / 6); F.ring(p, 1.5, '#f8fde2', .35); F.burst(p.setY(.5), i % 2 ? '#eaf8c4' : '#8fd47a', 2, 2); }); },
-  2: (F, a, b, c) => { F.shoot(a, b, '#1c0f33', { geo: 'octa', s: .5, sy: 1.1, T: .1, trail: .5, end: () => { F.slash(b, '#ffffff', 2.6, .8); F.slash(b, c, 3.2, 2.4, .4); F.wait(.08, () => F.slash(b, c, 3.2, -.6, .4)); F.puff(b, 1.4, '#1c0f33', 5, .6, .6); F.burst(b, '#3a1d66', 7, 4); } }); },
+  2: (F, a, b) => chemThanAnh(F, a, b),
   3: (F, a, b, c, r) => { const g = V(a.x, .2, a.z), e = V(b.x, .2, b.z); for (let i = 0; i < 3; i++) F.add('ball', i ? c : '#e8fbff', .5, m => { m.position.copy(g); m.lookAt(e); }, (m, k) => { m.position.lerpVectors(g, e, Math.max(0, k - i * .06)); m.scale.set(r * .75, (2.4 - i * .5) * hump(Math.min(1, k * .8 + .15)), .8); m.material.opacity = (i ? .7 : .95) * (1 - k * k * .7); }, .8, i ? null : () => { F.ring(b, r, '#e8fbff', .6); F.ring(b, r * .8, c, .6, 'disc', .55); F.rise(b, r * .8, c, { n: 12, geo: 'ball', s: .24, h: 3.4, T: .6 }); }); },
   4: (F, a, b, c, r) => { // mây nhỏ má hồng bay tới trên đầu quái rồi trút mưa
     const y = Math.max(6.4, b.y + 3), p = V(b.x, y, b.z), bob = k => k < .2 ? a.clone().lerp(p, ease(k * 5)) : p;
@@ -189,7 +190,7 @@ const AURA = {
 // Tuyệt chiêu: o = { a: vị trí tung chiêu, c: tâm, foes, allies, W: nửa chiều rộng sân, dome: bán kính phủ sân }
 const some = l => l.slice(0, 14);
 const ULTFX = {
-  2: (F, { c }) => { const p = V(c.x, 1.8, c.z); F.dome(c, 7, '#12061f', 1.5, .7); for (let i = 0; i < 10; i++) F.wait(.2 + i * .08, () => { F.slash(p, i % 2 ? '#a678ff' : '#ffffff', 4 + i * .25, i * 2.1, .35); F.burst(p, '#3a1d66', 4, 6); }); F.wait(1.1, () => { for (const r of [.75, -.75]) F.add('box', '#ffffff', .6, m => { m.position.copy(p); m.lookAt(F.eye); m.rotateZ(r); }, (m, k) => { m.scale.set(16 * ease(Math.min(1, k * 4)), .5 * (1 - k), .1); }, 1); F.ring(c, 9, '#a678ff', .6); F.quake?.(.4); }); },
+  2: (F, o) => ultThanAnh(F, o),
   3: (F, { W, H }) => { for (let i = 0; i < 4; i++) F.add('ball', ['#e8fbff', '#8fdcff', '#3fa9ee', '#1f7fd0'][i], 1.7, () => {}, (m, k) => { m.position.set(-W + (W * 2 + 8) * k - i * 2.2, 0, 0); m.scale.set(4.2 + i, (10 - i * 1.4) * Math.min(1, k * 6) * Math.min(1, (1 - k) * 5), H); m.material.opacity = i ? .55 : .9; }, .9); for (let i = 0; i < 9; i++) F.wait(i * .17, () => F.rise(V(-W + W * 2 * i / 8, 0, 0), H * .8, '#dff6ff', { n: 9, geo: 'ball', s: .6, h: 9, T: .8 })); F.wait(.5, () => F.quake?.(.6)); },
   6: (F, { a, dome, foes }) => { for (let i = 0; i < 3; i++) F.wait(i * .22, () => { F.dome(a, dome, i % 2 ? '#ffffff' : '#a99be0', 1.5, .3); F.ring(a, dome, '#ffffff', 1.4); }); for (const e of some(foes)) F.add('hoop', '#ffffff', 2.2, m => { m.rotation.x = PI / 2; }, (m, k) => { m.position.set(e.x, (e.fly ? 4.6 : 1.4) + Math.sin(k * 9) * .4, e.z); m.scale.setScalar(1.7 * Math.min(1, k * 8)); m.material.opacity = 1 - k * k; }, 1); },
   8: (F, { c, dome, foes }) => { const R = Math.min(20, dome * .6), p = V(c.x, 9, c.z - 2), face = m => m.lookAt(F.eye); F.dome(c, dome, '#5f8dff', 2.6, .28); F.add('disc', '#0e2860', 3, m => { m.position.copy(p); }, (m, k) => { m.scale.setScalar(R * .45 * Math.min(1, k * 7)); m.rotation.set(0, 0, 0); face(m); m.rotateX(PI / 2); m.material.opacity = .55 * Math.min(1, (1 - k) * 4); }); F.add('ring', '#ffe08a', 3, m => m.position.copy(p), (m, k) => { m.scale.setScalar(R * .47 * Math.min(1, k * 7)); face(m); m.rotateX(PI / 2); m.material.opacity = Math.min(1, (1 - k) * 4); }, 1);

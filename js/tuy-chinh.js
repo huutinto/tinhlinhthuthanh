@@ -7,6 +7,7 @@ export const TEN = {
 // Nhân vật nào không ghi thì dùng ảnh chụp model có sẵn.
 export const ANH = {
   1: 'assets/ava/01.webp',
+  2: 'assets/ava/02.webp',
   4: 'assets/ava/04.webp',
   13: 'assets/ava/13.webp',
   21: 'assets/ava/21.webp',

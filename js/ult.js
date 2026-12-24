@@ -3,9 +3,11 @@ const boss = e => e.k.boss, stun = (e, t) => { e.stunT = Math.max(e.stunT, boss(
 const near = (list, c, r) => list.filter(e => Math.hypot(e.x - c.x, e.z - c.z) <= r);
 // Long Mạch Thức Tỉnh (34), tính bằng giây từ lúc bấm: vòng ma pháp hiện, cột đá trồi, tay giáng xuống (lúc này mới gây sát thương)
 export const NHIP = { vong: .4, cot: 1.0, giang: 2.0 };
+// Ngàn Nhát Bóng Đêm (2): hiện ra giữa bầy quái, nhát đầu, khoảng cách giữa các nhát, nhát kết, bán kính vòng
+export const NHIP2 = { hien: .35, chem: .8, gian: .11, xong: 1.95, r: 7 };
 export const ULT = {
-  2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Chém 10 nhát liên tiếp vào con quái nhiều máu nhất, mỗi nhát gấp 2 sát thương.',
-        run: (s, u, D, all, c) => { for (let i = 0; i < 10; i++) s.after(.25 + i * .08, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); }); } },
+  2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
+        run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
   3:  { name: 'Đại Hồng Thủy', cd: 45, m: 4, tint: '#0a5a9c', desc: 'Sóng thần quét cả bản đồ: gấp 4 sát thương và cuốn quái lùi lại.',
         run: (s, u, D, all) => all.forEach(e => s.after(.5, () => { s.hit(e, D * 4, u); s.pull(e, e.d - (boss(e) ? 3 : 10), .8); })) },
   6:  { name: 'Thế Giới Câm Lặng', cd: 45, tint: '#5a4f8c', desc: 'Mọi quái trên bản đồ bị choáng 4 giây (trùm 2 giây).', run: (s, u, D, all) => all.forEach(e => stun(e, 4)) },

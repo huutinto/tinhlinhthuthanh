@@ -144,7 +144,7 @@ export class Sim {
   castUlt(id) {
     const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range));
     if (!U || !u || this.over) return 'Chưa đặt nhân vật này'; if (this.ults[id] > 0) return `Còn ${Math.ceil(this.ults[id])} giây hồi chiêu`; if (!all.length && !U.always) return U.local ? 'Chưa có quái trong tầm đánh' : u.d.air ? 'Chưa có quái để đánh' : 'Chưa có quái đất để đánh';
-    // nhắm vào chỗ đông quái nhất, riêng Ảnh Vệ nhắm con nhiều máu nhất
+    // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh nhắm con nhiều máu nhất
     const c = id === 2 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
     this.ults[id] = U.cd; this.emit('ult', { u, U, at: c ? { x: c.x, z: c.z } : { x: u.x, z: u.z }, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
     U.run(this, u, u.s.dmg * this.boost(u), all, c); return null;
