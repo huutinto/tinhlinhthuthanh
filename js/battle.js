@@ -57,7 +57,7 @@ export class View {
   burst(x, y, z, color, n, pow) { this.vfx.burst(new THREE.Vector3(x, y, z), color, n, pow); }
   attackFx({ u, to }) {
     const o = this.uv.get(u.uid); if (!o) return; o.atk = 0;
-    const V = (p, y) => new THREE.Vector3(p.x, y ?? (p.fly ? 4.6 : 1.2), p.z), from = V(u, 2.2), c = u.d.color, first = V(to[0]);
+    const V = (p, y) => new THREE.Vector3(p.x, y ?? (p.fly ? 4.6 : 1.2), p.z), from = V(u, u.id === 1 ? 3.3 : 2.2), c = u.d.color, first = V(to[0]);
     o.face = Math.atan2(first.x - u.x, first.z - u.z); o.side *= -1;
     this.vfx.cast(u, from, to.map(t => V(t)), this.cam.position);
     if (!this.demo) sfx(u.d.kind);
@@ -79,7 +79,7 @@ export class View {
       case 'bolt': this.vfx.thunder(v); break;
       case 'gold': this.pop(v.u.x, 5.5, v.u.z, `+${v.gold} vàng`, '#ffd75e', 1); if (!this.demo) sfx('coin'); this.hooks.change(); break;
       case 'ult': {
-        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; } this.tint = { c: v.U.tint, t: 0, T: 2.2 };
+        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 1) o.spin = 2.5; } this.tint = { c: v.U.tint, t: 0, T: 2.2 };
         this.vfx.ult(v.u.id, { a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
         if (!D) sfx('ult'); this.hooks.ult?.(v.u, v.U); break;
       }
@@ -107,7 +107,7 @@ export class View {
     if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
     for (const o of this.uv.values()) {
       o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
-      let turn = o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, a, o.side);
+      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } let turn = o.spin > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, a, o.side);
     }
     const live = new Set();
     for (const e of this.sim.enemies) {

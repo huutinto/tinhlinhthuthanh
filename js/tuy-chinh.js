@@ -6,6 +6,7 @@ export const TEN = {
 // Ảnh đại diện (ava) trên thẻ, khung thông số và bảng tên chiêu. Ảnh vuông, bỏ vào assets/ava rồi ghi đường dẫn.
 // Nhân vật nào không ghi thì dùng ảnh chụp model có sẵn.
 export const ANH = {
+  1: 'assets/ava/01.webp',
   4: 'assets/ava/04.webp',
   13: 'assets/ava/13.webp',
 };

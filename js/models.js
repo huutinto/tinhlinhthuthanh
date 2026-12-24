@@ -1,13 +1,14 @@
 // Model 3D dạng khối của 36 nhân vật. Mỗi nhân vật được ghép từ các khối đơn giản, gộp theo 6 khớp để nhẹ máy.
 import * as THREE from 'three';
 import { PARTS, PIVOT } from './phu-thuy-mua.js';
+import { phongLinh, GUSTS } from './phong-linh.js';
 import { domDom, FRILLS } from './dom-dom.js';
 
 const SRC = {
   box: new THREE.BoxGeometry(1, 1, 1), ball: new THREE.IcosahedronGeometry(.5, 1), cyl: new THREE.CylinderGeometry(.5, .5, 1, 10), cone: new THREE.ConeGeometry(.5, 1, 10),
   pyr: new THREE.ConeGeometry(.6, 1, 4).rotateY(Math.PI / 4), octa: new THREE.OctahedronGeometry(.5), ring: new THREE.TorusGeometry(.5, .07, 6, 18), arc: new THREE.TorusGeometry(.5, .07, 6, 14, Math.PI),
 };
-Object.assign(SRC, FRILLS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
+Object.assign(SRC, FRILLS, GUSTS); SRC.bell = new THREE.CylinderGeometry(.27, .5, 1, 16); SRC.cone2 = new THREE.ConeGeometry(.5, 1, 14); SRC.ball2 = new THREE.SphereGeometry(.5, 14, 10);
 SRC.cylx = new THREE.CylinderGeometry(.5, .5, 1, 14).rotateZ(-Math.PI / 2);
 for (const k in SRC) if (SRC[k].index) SRC[k] = SRC[k].toNonIndexed();
 export const MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), GLOW = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -53,24 +54,7 @@ const PI = Math.PI;
 
 /* ---- 36 nhân vật ---- */
 const MODEL = {
-  1: f => { // tinh linh chuông gió: váy là chuông thủy tinh, quanh vạt treo ống sứ, lơ lửng trên mặt đất
-    const jade = '#7fe0c8', deep = '#2f9c8c', pale = '#d8fff4', silver = '#e4edf6', shade = '#b9c8dc', gold = '#ffd27a', coral = '#ff8f7a', skin = '#ffe6d6';
-    f.p('body', 'box', pale, [0, 2.02, 0], [1, .82, .58]).p('body', 'box', jade, [0, 2.0, .3], [.42, .8, .04]).p('body', 'box', gold, [0, 1.62, 0], [1.06, .1, .64]).p('body', 'box', gold, [0, 2.38, 0], [.72, .1, .62]).g('body', 'octa', '#aefff0', [0, 2.12, .36], [.2, .28, .12]);
-    // chuông thủy tinh nhiều tầng, viền vàng, hoa văn vân mây
-    [[1.44, 1.2, .3, jade], [1.2, 1.55, .28, '#93ead4'], [.96, 1.85, .28, jade], [.74, 2.05, .24, '#93ead4']].forEach(([y, w, h, c]) => f.p('body', 'cyl', c, [0, y, 0], [w, h, w * .88])); f.p('body', 'cyl', gold, [0, .6, 0], [2.16, .1, 1.9]).g('body', 'cyl', '#c8fff2', [0, .53, 0], [1.86, .06, 1.62]);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + .39; f.p('body', 'ball', pale, [Math.cos(a) * .93, .86, Math.sin(a) * .82], [.3, .2, .3]).p('body', 'ball', pale, [Math.cos(a + .18) * .94, .97, Math.sin(a + .18) * .83], [.18, .14, .18]); }
-    // ống sứ treo quanh vạt váy, chia hai nhóm để đung đưa
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, x = Math.cos(a) * .92, z = Math.sin(a) * .8, g = i % 2 ? 'll' : 'rl', o = JOINT[g], L = [.5, .34, .42][i % 3], q = (y, dy = 0) => [x - o[0], y - o[1] + dy, z]; f.p(g, 'box', gold, q(.5), [.03, .16, .03]).p(g, 'cyl', i % 3 ? '#ffffff' : jade, q(.42 - L / 2), [.17, L, .17]).p(g, 'cyl', i % 3 ? jade : '#ffffff', q(.42 - L * .75), [.185, .07, .185]); }
-    f.p('ll', 'box', gold, [.29, -.72, 0], [.04, .5, .04]).p('ll', 'box', coral, [.29, -1.08, 0], [.34, .46, .05]).p('ll', 'box', '#fff3dc', [.29, -1.08, 0], [.22, .34, .07]);
-    // tay áo loe, bàn tay khối
-    f.both((k, a) => f.p(a, 'box', pale, [0, -.2, 0], [.4, .54, .46]).p(a, 'box', jade, [k * .04, -.56, 0], [.56, .28, .6]).p(a, 'box', gold, [k * .04, -.72, 0], [.6, .07, .64]).p(a, 'box', skin, [0, -.88, 0], [.32, .3, .36]).p(a, 'cyl', silver, [k * .06, .04, 0], [.62, .2, .66]).p(a, 'box', gold, [k * .36, -.12, 0], [.03, .2, .03]).p(a, 'cyl', '#ffffff', [k * .36, -.36, 0], [.13, .32, .13]));
-    // đầu: tóc bob bạc, giọt pha lê, trâm chuông nhỏ
-    head(f, { skin, eye: '#1f7f74', brow: shade, blush: '#ffb3a6', mouth: '#d8806e' }); for (const k of [-1, 1]) f.p('head', 'box', '#ffffff', [k * .16, .36, .42], [.05, .05, .02]).p('head', 'box', '#1c4a48', [k * .2, .55, .41], [.2, .04, .03]);
-    f.p('head', 'box', silver, [0, .9, -.03], [1.04, .28, .98]).p('head', 'box', silver, [0, 1.06, -.05], [.78, .14, .74]).p('head', 'box', silver, [0, .48, -.42], [1.06, .82, .24]).p('head', 'box', shade, [0, .1, -.42], [1, .12, .26]); for (const k of [-1, 1]) f.p('head', 'box', silver, [k * .49, .5, -.06], [.16, .74, .8]).p('head', 'box', silver, [k * .47, .34, .34], [.15, .5, .16]).p('head', 'box', shade, [k * .47, .1, .34], [.16, .08, .17]).p('head', 'box', silver, [k * .27, .78, .44], [.34, .22, .12], [0, 0, k * .18]);
-    f.p('head', 'box', shade, [.02, .8, .47], [.1, .24, .08]).g('head', 'octa', '#8ffff0', [0, .64, .48], [.13, .24, .1]).p('head', 'box', gold, [0, .8, .5], [.5, .05, .05]);
-    f.p('head', 'cyl', gold, [.44, 1.16, -.1], [.06, .5, .06], [0, 0, -.7]).p('head', 'ball', jade, [.64, 1.3, -.1], .24).p('head', 'cone', jade, [.66, .98, -.1], [.3, .3, .3]).p('head', 'cyl', gold, [.66, .83, -.1], [.32, .05, .32]).p('head', 'ball', coral, [.66, .75, -.1], .12);
-    // nơ lụa sau lưng
-    for (const k of [-1, 1]) f.p('body', 'box', coral, [k * .3, 1.74, -.42], [.5, .34, .16], [0, 0, k * .3]).p('body', 'box', coral, [k * .2, 1.24, -.72], [.2, .8, .06], [.35, 0, k * .16]); f.p('body', 'box', gold, [0, 1.72, -.46], [.18, .22, .2]); },
+  1: phongLinh,
   2: f => { // ninja bóng đêm
     base(f, { top: '#2b2140', sleeve: '#1e1730', hand: '#4b3a78', pants: '#1e1730', shoe: '#120d1e', belt: '#8a5cff' }); f.p('head', 'box', '#1e1730', [0, .46, -.02], [.98, .98, .94]).p('head', 'box', '#f2c39a', [0, .52, .45], [.74, .26, .06]); for (const k of [-1, 1]) f.g('head', 'box', '#b48aff', [k * .2, .52, .49], [.2, .1, .03], [0, 0, k * .2]).p('body', 'box', '#c9c4dc', [k * .3, 2.35, -.5], [.1, 1.2, .05], [0, 0, -k * .7]).p('body', 'box', '#8a5cff', [k * .05, 1.95, -.5], [.14, .4, .12], [0, 0, -k * .7]);
     f.p('body', 'box', '#8a5cff', [0, 2.24, 0], [1.02, .24, .84]).p('body', 'box', '#8a5cff', [.3, 1.7, -.5], [.26, 1.1, .07], [.25, 0, .15]).p('body', 'box', '#6a3fe0', [.62, 1.55, -.55], [.24, .9, .07], [.35, 0, .3]).p('head', 'box', '#8a5cff', [0, .78, .02], [1.02, .14, .98]); f.both((k, a) => f.p(a, 'box', '#8a5cff', [0, -.55, 0], [.46, .1, .54])); },
@@ -188,7 +172,7 @@ const cache = new Map();
 export function makeFigure(id, ghost) {
   if (!cache.has(id)) { const f = new Fig(); MODEL[id](f); cache.set(id, { parts: f.build(), scale: f.scale, joint: f.joint || JOINT }); }
   const { parts, scale, joint } = cache.get(id), root = new THREE.Group(), J = {}; root.scale.setScalar(scale * 1.12);
-  for (const k in JOINT) { J[k] = new THREE.Group(); J[k].position.set(...joint[k]); (k === 'body' ? root : J.body).add(J[k]); }
+  for (const k in joint) { const [x, y, z, up = 'body'] = joint[k]; J[k] = new THREE.Group(); J[k].position.set(x, y, z); (k === 'body' ? root : J[up]).add(J[k]); }
   for (const p of parts) { const m = new THREE.Mesh(p.g, ghost || (p.glow ? GLOW : MAT)); m.castShadow = !ghost; J[p.j].add(m); }
   return { root, J };
 }
@@ -198,6 +182,6 @@ export function pose(J, id, t, a, side) {
   const s = Math.sin(t * 2.2 + id); J.body.position.y = s * .025; J.body.rotation.set(-a * .08, 0, 0); J.head.rotation.set(s * .03, Math.sin(t * .7 + id) * .12 * (1 - a), 0);
   let l = -s * .05, r = s * .05; if (PUNCH.has(id)) { l = side < 0 ? -a * 1.7 : -.35; r = side > 0 ? -a * 1.7 : -.35; J.body.rotation.y = -side * a * .35; } else if (id === 4) { l = -s * .04 - a * .5; r = s * .04 - a * 1; } else if (AIM.has(id)) { r = -.25 - a * 1.35; l -= a * .3; } else if (id === 24) { l = -a * 1.5; r = -a * 1.1; } else if (id === 5 || id === 10 || id === 32) { r = -a * 1.2; l = -a * 2.2; } else { l -= a * 2.3; r -= a * .9; }
   if (id === 29) { l = -1.35 + s * .06; r = -1.2 - s * .06 - a * .3; } if (id === 15) l = -.5 - a * .4; if (id === 13) { r = -.7 - a * .8; l = -.1 - a * 2.2; }
-  if (id === 1) { J.body.position.y = .42 + Math.sin(t * 1.8) * .1; J.ll.rotation.set(Math.sin(t * 2.3) * .05, 0, Math.sin(t * 2.7) * .06 + a * .12); J.rl.rotation.set(Math.cos(t * 2.1) * .05, 0, Math.sin(t * 2.7 + 1.4) * .06 - a * .12); }
-  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
+  if (id === 1) { J.body.position.y = 1.05 + Math.sin(t * 1.6) * .14; J.body.rotation.x = .05 + a * .1; l = -.62 - a * .5; r = -1.12 - a * .4; J.gust.rotation.y = -t * 4 - a * 4; J.coil.rotation.set(Math.sin(t * 1.2) * .025, Math.sin(t * .9) * .07 + a * .5, Math.sin(t * 1.5) * .025); J.coil.position.y = Math.sin(t * 1.8) * .03; J.ll.rotation.x = .16 + Math.sin(t * 1.1) * .08; J.rl.rotation.x = .42 - Math.sin(t * 1.1) * .08; J.body.rotation.y = a * side * .5; }
+  J.la.rotation.set(l, 0, -.05 - a * .12); J.ra.rotation.set(r, 0, .05 + a * .12); if (id === 1) { J.ra.rotation.z = -.5 + a * 1.9; J.la.rotation.z = .62 - a * 1.4; } if (id === 13) { J.la.rotation.z = -.55 - a * .4; J.ra.rotation.z = .28 + s * .03; }
 }

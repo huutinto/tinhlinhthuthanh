@@ -20,7 +20,7 @@ export const RANGE_SCALE = 2.3, SPEED_SCALE = 1.9;
 const U = (id, name, rarity, kind, color, cost, dmg, cd, range, x, desc) =>
   ({ id, name, rarity, kind, color, cost, dmg, cd, range, air: true, ...x, desc });
 export const UNITS = [
-  U(1,'Phong Linh','SR','line','#7fe3b0',160,17,1.1,6.2,{},'Lưỡi gió xuyên qua cả hàng quái.'),
+  U(1,'Phong Linh','SR','line','#a9cf7a',160,17,1.1,6.2,{},'Nữ thần gió lơ lửng, thổi một cơn gió xoáy nhỏ xuyên cả hàng quái.'),
   U(2,'Ảnh Vệ','SSR','single','#8a5cff',260,95,1.5,6,{crit:.3},'Đòn đơn cực mạnh, 30% chí mạng gấp đôi.'),
   U(3,'Thủy Triều','SSR','splash','#5cc8ff',270,38,1.3,6.2,{r:2.2,slow:.2,slowT:1.5},'Sóng lớn gây nổ lan và làm chậm.'),
   U(4,'Mưa Ngâu','R','splash','#7fb4ff',120,11,1.2,5.6,{r:1.7},'Gọi đám mây nhỏ trút mưa lên cả nhóm quái.'),

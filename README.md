@@ -70,7 +70,7 @@ rồi vào `http://localhost:8000`.
 - `js/tuy-chinh.js`: **đổi tên, ảnh nhân vật và cỡ bản đồ**, chỉ cần sửa file này.
 - `js/data.js`: giá, sát thương, tỉ lệ triệu hồi. `js/ult.js`: tuyệt chiêu.
 - `js/worlds.js`: thế giới, đường đi, quái, độ khó, phần thưởng. `js/monsters.js`: model quái.
-- `js/models.js`: model 36 nhân vật, riêng số 4 ở `js/phu-thuy-mua.js`, số 13 ở `js/dom-dom.js`. `js/vfx.js`: hiệu ứng chiêu.
+- `js/models.js`: model 36 nhân vật, riêng số 1 ở `js/phong-linh.js`, số 4 ở `js/phu-thuy-mua.js`, số 13 ở `js/dom-dom.js`. `js/vfx.js`: hiệu ứng chiêu.
 - `js/net.js`: phòng online. `js/sim.js`: luật chơi. `js/forest.js`, `js/world.js`: cảnh vật. `js/battle.js`: camera và hiển thị. `js/main.js`: giao diện.
 
 ## Ghi nhận
