@@ -192,14 +192,14 @@ export class Sim {
     const list = this.targets(u); if (!list.length) return false;
     const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && (d.air || !o.k.fly);
     let to = [{ x: e.x, z: e.z, fly: e.k.fly }];
-    if (d.wind) {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
+    if (d.wind && d.kind === 'splash') {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
       this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
     } else if (d.kind === 'splash') {
       for (const o of this.enemies) if (ok(o) && Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r) this.strike(u, o, dmg);
     } else if (d.kind === 'chain') {
       let cur = e; const seen = new Set([e]); to = []; let m = dmg;
       for (let i = 0; i < d.n && cur; i++) {
-        to.push({ x: cur.x, z: cur.z, fly: cur.k.fly }); const { x, z } = cur; this.strike(u, cur, m); m *= .85;
+        to.push({ x: cur.x, z: cur.z, fly: cur.k.fly }); const { x, z } = cur; const o = cur, q = m; if (d.wind) this.after(d.wind, () => { if (!o.dead) this.strike(u, o, q); }); else this.strike(u, o, q); m *= .85;
         cur = this.enemies.filter(o => ok(o) && !seen.has(o) && Math.hypot(o.x - x, o.z - z) < 7.4).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
         if (cur) seen.add(cur);
       }

@@ -16,6 +16,7 @@ import { ult24 } from './cung-thu.js';
 import { ult28 } from './may-bong.js';
 import { ult33 } from './song-xa.js';
 import { ult22 } from './nguoi-da.js';
+import { ult11 } from './loi-quyen.js';
 import { makeMonster, walk } from './monsters.js';
 import { WORLDS } from './worlds.js';
 
@@ -86,7 +87,7 @@ export class View {
       case 'bolt': this.vfx.thunder(v); break; case 'cotDa': this.vfx.cotDa(v); break; case 'xung': this.vfx.xung(v); break;
       case 'gold': this.pop(v.u.x, 5.5, v.u.z, `+${v.gold} vàng`, '#ffd75e', 1); if (!this.demo) sfx('coin'); this.hooks.change(); break;
       case 'ult': {
-        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 1) o.spin = 2.5; if (v.u.id === 22) { o.gd = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 33) { o.sx = { t: 0, c: { x: v.at.x, z: v.at.z } }; o.atk = 9; o.pop = 0; } if (v.u.id === 28) { o.ev = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: [2, 22, 24, 28, 33, 34].includes(v.u.id) ? 1.1 : 2.2 };
+        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 1) o.spin = 2.5; if (v.u.id === 11) { o.bl = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 22) { o.gd = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 33) { o.sx = { t: 0, c: { x: v.at.x, z: v.at.z } }; o.atk = 9; o.pop = 0; } if (v.u.id === 28) { o.ev = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: [2, 11, 22, 24, 28, 33, 34].includes(v.u.id) ? 1.1 : 2.2 };
         this.vfx.ult(v.u.id, { u: v.u, a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: v.U.tam ? v.u.s.range * v.U.tam : D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
         if (!D) sfx('ult'); this.hooks.ult?.(v.u, v.U); break;
       }
@@ -114,7 +115,7 @@ export class View {
     if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
     for (const o of this.uv.values()) {
       o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
-      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } if (o.twirl > 0) { o.twirl = Math.max(0, o.twirl - gdt); const q = 1 - o.twirl / .95; o.body.rotation.y = o.face + (o.twirl ? q * q * (3 - 2 * q) * Math.PI * 2 : 0); } let turn = o.spin > 0 || o.twirl > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); o.J.at = o.atk; pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null || o.ev != null || o.sx || o.gd != null ? 0 : a, o.side); if (o.gd != null) { o.gd += gdt; if (!ult22(o.J, o.gd)) o.gd = null; } if (o.sx) { o.sx.t += gdt; if (!ult33(o.J, o.sx.t, o.body.rotation.y, o.body.scale.x, o.u, o.sx.c)) o.sx = null; } if (o.ev != null) { o.ev += gdt; if (!ult28(o.J, o.ev)) o.ev = null; } if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; } if (o.twirl > 0 && o.J.bl) { const w = Math.sin((1 - o.twirl / .95) * Math.PI) * .5; o.J.bl.rotation.z -= w; o.J.br.rotation.z += w; }
+      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } if (o.twirl > 0) { o.twirl = Math.max(0, o.twirl - gdt); const q = 1 - o.twirl / .95; o.body.rotation.y = o.face + (o.twirl ? q * q * (3 - 2 * q) * Math.PI * 2 : 0); } let turn = o.spin > 0 || o.twirl > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); o.J.at = o.atk; pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null || o.ev != null || o.sx || o.gd != null || o.bl != null ? 0 : a, o.side); if (o.bl != null) { o.bl += gdt; if (!ult11(o.J, o.bl)) o.bl = null; } if (o.gd != null) { o.gd += gdt; if (!ult22(o.J, o.gd)) o.gd = null; } if (o.sx) { o.sx.t += gdt; if (!ult33(o.J, o.sx.t, o.body.rotation.y, o.body.scale.x, o.u, o.sx.c)) o.sx = null; } if (o.ev != null) { o.ev += gdt; if (!ult28(o.J, o.ev)) o.ev = null; } if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; } if (o.twirl > 0 && o.J.bl) { const w = Math.sin((1 - o.twirl / .95) * Math.PI) * .5; o.J.bl.rotation.z -= w; o.J.br.rotation.z += w; }
     }
     const live = new Set();
     for (const e of this.sim.enemies) {
@@ -298,12 +299,12 @@ export class Demo extends View {
   }
   setUnit(id) {
     const s = this.sim; for (const o of this.uv.values()) this.scene.remove(o.g); for (const o of this.ev.values()) this.scene.remove(o.g); this.uv.clear(); this.ev.clear(); s.units = []; s.enemies = []; s.tasks = []; this.tint = null; s.events = []; this.pops = []; this.vfx.clear();
-    const d = byId[id], put = (id, x, z) => { const u = { uid: ++s.uid, id, d: byId[id], x, z, level: 1, t: .5, spent: 0, target: 'near', dealt: 0 }; s.units.push(u); this.addUnit(u); return u; };
+    const d = byId[id], put = (id, x, z) => { const u = { uid: ++s.uid, id, d: byId[id], x, z, level: 1, t: .5, spent: 0, target: 'near', dealt: 0, o: s.me }; s.units.push(u); this.addUnit(u); return u; };
     const line = d.kind === 'line', calm = !d.dmg; this.main = put(id, calm ? 0 : line ? -8 : -6, line ? -2.9 : -3.8); this.main.target = 'first'; if (d.kind === 'support') { put(24, -5.2, -4.2); put(17, 5.2, -4.2); } s.refresh(); if (d.dmg) this.main.s.range = Math.min(d.range, line ? 15 : 10.5);
     this.n = 0; this.t = 0; for (let i = 0; i < 6; i++) this.foe(9 + i * 3.1);
   }
   ult() {                           // xem trước tuyệt chiêu: tăng máu quái để thấy trọn hiệu ứng
-    const s = this.sim, u = this.main; if (!ULT[u.id]) return; s.ults[u.id] = 0; for (const e of s.enemies) e.hp = e.max = Math.max(e.max, (u.d.dmg || 20) * 14); if (!s.enemies.length) for (let i = 0; i < 5; i++) this.foe(10 + i * 3); s.castUlt(u.id); this.show = 3.2;
+    const s = this.sim, u = this.main; if (!ULT[u.id]) return; s.ults[u.id] = 0; const tam = ULT[u.id].local ? u.s.range * (ULT[u.id].tam || 1) : 99, co = s.enemies.filter(e => !e.k.fly && Math.hypot(e.x - u.x, e.z - u.z) < tam - 1).length; for (let i = co; i < 4; i++) this.foe(8 + i * 2.6); for (const e of s.enemies) e.hp = e.max = Math.max(e.max, (u.d.dmg || 20) * 30); s.castUlt(u.id); this.show = 4;
   }
   foe(d) {                          // cứ 4 con thì có 1 quái bay
     const s = this.sim, d0 = this.main.d, type = this.n++ % 4 === 2 ? 'fly' : 'basic'; s.wave = 1; s.spawn(type); const e = s.enemies.at(-1), hit = d0.dmg ? d0.dmg + (d0.dot || 0) * 2 : 22; e.d = d; Object.assign(e, s.path.at(d)); e.hp = e.max = hit * (d0.cd < .8 ? 9 : 4.6);

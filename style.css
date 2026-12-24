@@ -74,3 +74,6 @@ dialog{background:var(--deep);color:inherit;border:0;border-radius:22px;padding:
 .unit .ava~u{left:10px;-webkit-text-stroke:4px #1d1840;paint-order:stroke fill}
 #hand .unit img.ava{width:100%;margin:0;border-radius:0;transform:none}#panel .face img.ava{transform:none;object-fit:cover}.cool img.ava{object-fit:cover}#cut img.ava{width:66px;height:66px;margin:0 0 0 8px;border-radius:12px;object-fit:cover}.info header img.ava{object-fit:cover}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* huy hiệu bậc cạnh tên nhân vật trong khung thông số */
+#panel .bac{display:inline-block;vertical-align:.14em;margin-right:7px;padding:1px 9px 0;border-radius:9px;background:var(--c);color:#1d1838;font:800 15px/1.45 inherit;font-family:inherit;font-style:normal;letter-spacing:.04em;border:2px solid #1d1838}

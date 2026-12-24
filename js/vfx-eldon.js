@@ -5,7 +5,7 @@ import { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, basic, flat, puff } 
 const CY = '#35e0ff', BL = '#1f6bff', WH = '#ffffff', LOP = [[BL, 2.5, .5], [CY, 1.45, .95], [WH, .6, 1]];
 const L3 = LOP.map(([c, w, o]) => [new THREE.Color(c), w, o]);
 // tia điện zigzag từ a() tới b(), vẽ lại hình răng cưa liên tục. nhanh: số nhánh con mọc dọc thân
-function tia(F, a, b, w, T, { n = 7, j = .5, nhanh = 0, phong = .35, order = 9 } = {}) {
+export function tia(F, a, b, w, T, { n = 7, j = .5, nhanh = 0, phong = .35, order = 9 } = {}) {
   if (F.busy) return; const ST = 1 + nhanh, m0 = 4, Q = n * 3 * 6 + nhanh * m0 * 3 * 6, P = new Float32Array(Q * 3), C = new Float32Array(Q * 4), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4));
   const m = new THREE.Mesh(g, basic({ vertexColors: true })); m.frustumCulled = false; m.renderOrder = order; let paths = [], tick = -1; const side = V(0, 0, 0), up = V(0, 0, 0);
   const ve = (p0, p1, k, jj) => { const d = p1.clone().sub(p0), L = d.length() || 1, eye = (F.eye || V(0, 20, 30)).clone().sub(p0); side.crossVectors(d, eye).normalize(); up.crossVectors(side, d).normalize(); return Array.from({ length: k + 1 }, (_, i) => { const t = i / k, q = p0.clone().lerp(p1, t); if (i && i < k) { const s = (i % 2 ? 1 : -1) * rnd(.45, 1) * jj * Math.min(1, L / 4 + .3); q.addScaledVector(side, s).addScaledVector(up, rnd(-.3, .3) * jj); } return q; }); };
