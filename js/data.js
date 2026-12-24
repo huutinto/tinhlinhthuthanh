@@ -41,7 +41,7 @@ export const UNITS = [
   U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
   U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
   U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true},'Nữ hoàng pudding tí hon, ném kẹo tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
-  U(22,'Khổng Lồ','SR','splash','#ff5a5a',190,40,1.9,4.4,{r:2.2,air:false},'Dậm đất cực đau ở tầm gần.'),
+  U(22,'Khổng Lồ','SR','splash','#35d6b8',190,40,1.9,4.4,{r:2.2,air:false,wind:.4},'Nắm đấm đá nện nứt đất, đau cả quái đứng gần.'),
   U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
   U(24,'Cung Thủ','R','single','#6fbf4a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
   U(25,'Bong Bóng','R','splash','#79d4ff',110,5,1.1,5.2,{r:1.6,slow:.3,slowT:1.6},'Bong bóng làm chậm 30%.'),

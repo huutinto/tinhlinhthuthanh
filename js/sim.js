@@ -192,7 +192,9 @@ export class Sim {
     const list = this.targets(u); if (!list.length) return false;
     const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && (d.air || !o.k.fly);
     let to = [{ x: e.x, z: e.z, fly: e.k.fly }];
-    if (d.kind === 'splash') {
+    if (d.wind) {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
+      this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
+    } else if (d.kind === 'splash') {
       for (const o of this.enemies) if (ok(o) && Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r) this.strike(u, o, dmg);
     } else if (d.kind === 'chain') {
       let cur = e; const seen = new Set([e]); to = []; let m = dmg;
