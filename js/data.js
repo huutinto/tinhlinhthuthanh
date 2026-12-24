@@ -1,0 +1,64 @@
+// Dữ liệu cân bằng game. Sửa số ở đây là đổi được độ khó, giá, sát thương.
+export const RARITY = {
+  R:   { name: 'Hiếm',        rate: 0.60, color: '#6fb7ff' },
+  SR:  { name: 'Siêu hiếm',   rate: 0.29, color: '#c58bff' },
+  SSR: { name: 'Cực phẩm',    rate: 0.09, color: '#ffc44d' },
+  UR:  { name: 'Huyền thoại', rate: 0.02, color: '#ff6f91' },
+};
+export const PITY = 40;          // đủ số lần này chắc chắn ra SSR trở lên
+export const COST1 = 50, COST10 = 450;
+export const MAX_LEVEL = 5, MAX_STAR = 5, MAX_UNITS = 24, MAX_SAME = 4, TEAM = 5;
+export const UP_COST = [0, 0.9, 1.5, 2.4, 3.8];   // nhân với giá gốc
+export const UP_DMG  = [1, 1.65, 2.7, 4.4, 7.2];
+
+// Bản đồ rộng nên tầm đánh và tốc độ được nhân lên ở đây
+export const RANGE_SCALE = 2.3, SPEED_SCALE = 1.9;
+
+// kind: single (1 mục tiêu), splash (nổ lan), chain (lan truyền), line (xuyên thẳng),
+//       support (tăng sức đồng đội), farm (tạo vàng)
+// dmg: sát thương mỗi đòn, cd: giây giữa 2 đòn, air: đánh được quái bay
+const U = (id, name, rarity, kind, color, cost, dmg, cd, range, x, desc) =>
+  ({ id, name, rarity, kind, color, cost, dmg, cd, range, air: true, ...x, desc });
+export const UNITS = [
+  U(1,'Phong Linh','SR','line','#7fe3b0',160,17,1.1,6.2,{},'Lưỡi gió xuyên qua cả hàng quái.'),
+  U(2,'Ảnh Vệ','SSR','single','#8a5cff',260,95,1.5,6,{crit:.3},'Đòn đơn cực mạnh, 30% chí mạng gấp đôi.'),
+  U(3,'Thủy Triều','SSR','splash','#5cc8ff',270,38,1.3,6.2,{r:2.2,slow:.2,slowT:1.5},'Sóng lớn gây nổ lan và làm chậm.'),
+  U(4,'Mưa Ngâu','R','splash','#7fb4ff',120,11,1.2,5.6,{r:1.7},'Gọi đám mây nhỏ trút mưa lên cả nhóm quái.'),
+  U(5,'Cổ Mộc','SR','single','#5fbf4a',150,24,1.3,5.6,{stun:.35,stunT:.9},'Rễ cây có 35% cơ hội trói chân.'),
+  U(6,'Lặng Thinh','SSR','splash','#a99be0',250,26,2.0,5.8,{r:2.3,stun:.6,stunT:1},'Vùng im lặng làm choáng cả nhóm.'),
+  U(7,'Bách Hoa','SR','support','#ff8fc0',220,0,1,5,{buff:.18},'Tăng 18% sát thương đồng đội trong tầm.'),
+  U(8,'Lão Thời Gian','UR','splash','#5f8dff',420,60,2.0,7,{r:3,slow:.5,slowT:2.5},'Bẻ cong thời gian, làm chậm 50% diện rộng.'),
+  U(9,'Lực Sĩ','R','single','#ffb347',110,42,1.6,4,{air:false},'Cú đấm nặng, tầm gần, không đánh quái bay.'),
+  U(10,'Sương Mù','SR','splash','#b8b4ff',170,8,1.4,5.6,{r:2,dot:10,dotT:3},'Sương độc bào mòn máu theo thời gian.'),
+  U(11,'Lôi Quyền','SR','chain','#ffe14d',180,19,1.2,5,{n:4},'Sét lan qua 4 mục tiêu.'),
+  U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
+  U(13,'Đom Đóm','R','farm','#ffc24a',150,0,1,2,{gold:45},'Người gác đèn đêm, gom đom đóm thành vàng sau mỗi đợt quái.'),
+  U(14,'Võ Đài','R','single','#ff5b4d',90,12,.5,3.8,{air:false},'Ra đòn liên hoàn rất nhanh, tầm gần.'),
+  U(15,'Ru Ngủ','R','single','#8fc3ff',120,10,1.8,5.4,{stun:.6,stunT:1.2},'60% cơ hội ru quái ngủ.'),
+  U(16,'Nhạc Công','SR','support','#e6b36a',230,0,1,5,{haste:.18},'Tăng 18% tốc độ đánh đồng đội.'),
+  U(17,'Tí Hon','R','single','#ff6a5e',70,8,.7,5,{},'Rẻ, đánh nhanh, hợp mở đầu trận.'),
+  U(18,'Gương Soi','SR','line','#6fb0ff',170,28,1.6,7,{},'Tia phản chiếu tầm xa xuyên hàng.'),
+  U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
+  U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
+  U(21,'Kẹo Ngọt','R','support','#ff9ab5',140,0,1,4.2,{buff:.1},'Tăng 10% sát thương đồng đội trong tầm.'),
+  U(22,'Khổng Lồ','SR','splash','#ff5a5a',190,40,1.9,4.4,{r:2.2,air:false},'Dậm đất cực đau ở tầm gần.'),
+  U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
+  U(24,'Cung Thủ','R','single','#e0554a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
+  U(25,'Bong Bóng','R','splash','#79d4ff',110,5,1.1,5.2,{r:1.6,slow:.3,slowT:1.6},'Bong bóng làm chậm 30%.'),
+  U(26,'Tuyết Sơn','SR','splash','#a9d8ff',180,14,1.4,5.8,{r:2,slow:.4,slowT:2},'Bão tuyết làm chậm 40%.'),
+  U(27,'Vang Vọng','SSR','line','#9fc4ff',260,34,.9,6.5,{},'Sóng âm liên tục xuyên hàng quái.'),
+  U(28,'Mây Bồng','R','splash','#cfe4ff',130,13,1.3,6,{r:1.8},'Mây giông tầm khá, nổ lan.'),
+  U(29,'Mộng Du','SSR','splash','#8b4dff',280,34,1.8,6,{r:2,stun:.4,stunT:1.4},'Kéo quái vào cơn mơ, gây choáng.'),
+  U(30,'Bão Cát','SR','splash','#e8bd62',170,17,1.3,5.4,{r:2,slow:.2,slowT:1.2},'Cát xoáy nổ lan và làm chậm.'),
+  U(31,'Dạ Nguyệt','UR','splash','#7a55d6',450,70,1.4,6.8,{r:2.6,dot:35,dotT:3},'Bóng đêm nuốt chửng, để lại độc.'),
+  U(32,'Thái Dương','UR','chain','#ffd75e',460,95,1.1,7,{n:7},'Tia nắng lan qua 7 mục tiêu.'),
+  U(33,'Song Sinh','SSR','single','#ff5a6e',250,34,.55,6,{},'Hai anh em thay nhau ra đòn.'),
+  U(34,'Địa Chấn','SSR','splash','#7ea84a',280,72,1.8,5.6,{r:2.8,air:false},'Động đất diện rộng, không trúng quái bay.'),
+  U(35,'Hư Không','UR','splash','#a13dff',470,110,1.8,6.5,{r:2.4,exec:.15},'Hố đen xóa quái thường dưới 15% máu.'),
+  U(36,'Hy Vọng','UR','support','#ffb3d9',420,0,1,6.5,{buff:.35,haste:.15},'Tăng 35% sát thương, 15% tốc đánh.'),
+];
+for (const u of UNITS) { u.range = +(u.range * RANGE_SCALE).toFixed(1); if (u.r) u.r *= RANGE_SCALE; if (u.push) u.push *= RANGE_SCALE; }
+export const byId = Object.fromEntries(UNITS.map(u => [u.id, u]));
+export const STARTERS = [17, 24, 4];
+import { TEN } from './tuy-chinh.js';
+for (const u of UNITS) if (TEN[u.id]) u.name = TEN[u.id];

@@ -1,0 +1,312 @@
+// Hiển thị trận đấu bằng Three.js. Luật chơi nằm ở sim.js, thế giới ở world.js, nhân vật chính ở player.js.
+import * as THREE from 'three';
+import { Sim, HALF_W, HALF_H, PATH_W } from './sim.js';
+import { byId } from './data.js';
+import { sfx } from './sound.js';
+import { buildWorld, height, lam, BOX } from './world.js';
+import { Player } from './player.js';
+import { ANH } from './tuy-chinh.js';
+import { COLORS } from './net.js';
+import { Vfx } from './vfx.js';
+import { ULT } from './ult.js';
+import { makeFigure, pose } from './models.js';
+import { makeMonster, walk } from './monsters.js';
+import { WORLDS } from './worlds.js';
+
+const G = {
+  star: new THREE.OctahedronGeometry(1), shield: new THREE.IcosahedronGeometry(.85, 1), box: BOX, cyl: new THREE.CylinderGeometry(1, 1.12, 1, 8),
+  ring: new THREE.RingGeometry(.985, 1, 72).rotateX(-Math.PI / 2), disc: new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
+};
+export const art = id => ANH[id] || `assets/units/${String(id).padStart(2, '0')}.webp`;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), snap = v => Math.round(v * 2) / 2, BIG = 1.75;
+
+// Phần dùng chung cho trận thật và khung xem chiêu
+export class View {
+  constructor(canvas, overlay, sim, hooks) {
+    this.hooks = hooks; this.sim = sim; this.st = this.sim.stage;
+    this.speed = 1; this.paused = false; this.acc = 0; this.placing = null; this.selected = null;
+    this.uv = new Map(); this.ev = new Map(); this.pops = []; this.time = 0; this.shake = 0;
+    this.canvas = canvas; this.overlay = overlay; this.ctx = overlay.getContext('2d'); this.map = hooks.map; this.keys = new Set(); this.stick = { x: 0, y: 0 };
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
+    r.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches ? 1.5 : 2, devicePixelRatio)); r.shadowMap.enabled = true;
+    this.scene = new THREE.Scene(); this.vfx = new Vfx(this.scene); this.vfx.quake = t => { this.shake = Math.max(this.shake, t); }; this.cam = new THREE.PerspectiveCamera(58, 1, .3, 900);
+  }
+  resize() {
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.w = w; this.h = h;
+    this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 68 : 58; this.cam.updateProjectionMatrix();
+    const p = this.dpr = Math.min(2, devicePixelRatio); this.overlay.width = w * p; this.overlay.height = h * p;
+  }
+  mesh(geo, color, x, y, z, sx, sy = sx, sz = sx, parent = this.scene) {
+    const m = new THREE.Mesh(geo, lam(color)); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+    m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+  }
+  addUnit(u) {
+    const g = new THREE.Group(); g.position.set(u.x, 0, u.z);
+    this.mesh(G.cyl, '#39324f', 0, .16, 0, 1.15, .34, 1.15, g); this.mesh(G.cyl, u.d.color, 0, .38, 0, .95, .14, .95, g);
+    const { root: body, J } = makeFigure(u.id); body.position.y = .42; body.traverse(m => { m.userData.u = u; });
+    // đứng yên, mặt quay về đoạn đường gần nhất
+    let near = 1e9, face = 0; for (let d = 0; d < this.sim.path.len; d += 1) { const p = this.sim.path.at(d), q = Math.hypot(p.x - u.x, p.z - u.z); if (q < near) { near = q; face = Math.atan2(p.x - u.x, p.z - u.z); } }
+    body.rotation.y = face; g.add(body); this.scene.add(g); this.uv.set(u.uid, { g, body, J, u, pop: 0, atk: 9, face, side: 1 });
+  }
+  addEnemy(e) {
+    const k = e.k, g = new THREE.Group(), { root, J } = makeMonster(k.art); root.rotation.y = Math.PI / 2; g.add(root);
+    g.scale.setScalar(k.size * BIG * (k.boss ? .6 + .4 * this.sim.stage.bossHp : 1)); g.position.set(e.x, 0, e.z); this.scene.add(g); const o = { g, J, e, bob: Math.random() * 6 };
+    if (k.shield) { o.bubble = new THREE.Mesh(G.shield, new THREE.MeshBasicMaterial({ color: '#8fe8ff', transparent: true, opacity: .35, depthWrite: false })); o.bubble.position.y = .7; g.add(o.bubble); }
+    this.ev.set(e.uid, o);
+  }
+  burst(x, y, z, color, n, pow) { this.vfx.burst(new THREE.Vector3(x, y, z), color, n, pow); }
+  attackFx({ u, to }) {
+    const o = this.uv.get(u.uid); if (!o) return; o.atk = 0;
+    const V = (p, y) => new THREE.Vector3(p.x, y ?? (p.fly ? 4.6 : 1.2), p.z), from = V(u, 2.2), c = u.d.color, first = V(to[0]);
+    o.face = Math.atan2(first.x - u.x, first.z - u.z); o.side *= -1;
+    this.vfx.cast(u, from, to.map(t => V(t)), this.cam.position);
+    if (!this.demo) sfx(u.d.kind);
+  }
+  pop(x, y, z, text, color, big) { if (this.pops.length < 60) this.pops.push({ p: new THREE.Vector3(x, y, z), text, color, big, t: 0, ox: (Math.random() - .5) * 18 }); }
+  events() {
+    this.hooks.out?.(this.sim.events);
+    for (const v of this.sim.events) switch (v.type) {
+      case 'place': if (!this.uv.has(v.u.uid)) this.addUnit(v.u); this.burst(v.u.x, .6, v.u.z, v.u.d.color, 10); sfx('place'); this.hooks.change(); break;
+      case 'upgrade': { const o = this.uv.get(v.u.uid); if (o) o.pop = .3; } this.burst(v.u.x, 1, v.u.z, '#ffd75e', 14, 4); sfx('up'); this.hooks.change(); break;
+      case 'sell': { const o = this.uv.get(v.u.uid); if (o) this.scene.remove(o.g); this.uv.delete(v.u.uid); if (this.selected?.uid === v.u.uid) this.selected = null; sfx('coin'); this.hooks.change(); break; }
+      case 'spawn': if (!this.ev.has(v.e.uid)) this.addEnemy(v.e); if (v.e.k.boss) { this.hooks.toast(`Trùm xuất hiện: ${v.e.k.name}!`); sfx('boss'); } break;
+      case 'hit': if (v.dmg >= 1) this.pop(v.e.x, (v.e.k.fly ? 5.6 : 2.4) * Math.max(1, v.e.k.size * .8), v.e.z, short(v.dmg), '#fff'); break;
+      case 'block': this.pop(v.e.x, 3, v.e.z, 'Chặn', '#a8ecff'); this.vfx.ring(v.e, 2, '#a8ecff', .3); break;
+      case 'heal': this.vfx.ring(v.e, 8, '#8fff9a', .7, 'ring', .5); this.vfx.rise(v.e, 5, '#8fff9a', { n: 6, s: .22, h: 3 }); break;
+      case 'crit': this.pop(v.e.x, 4, v.e.z, 'Chí mạng', '#ffd75e', 1); break;
+      case 'exec': this.pop(v.e.x, 3.6, v.e.z, 'Xóa', '#e0a5ff', 1); break;
+      case 'attack': this.attackFx(v); break;
+      case 'bolt': this.vfx.thunder(v); break;
+      case 'gold': this.pop(v.u.x, 5.5, v.u.z, `+${v.gold} vàng`, '#ffd75e', 1); if (!this.demo) sfx('coin'); this.hooks.change(); break;
+      case 'ult': {
+        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; } this.tint = { c: v.U.tint, t: 0, T: 2.2 };
+        this.vfx.ult(v.u.id, { a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
+        if (!D) sfx('ult'); this.hooks.ult?.(v.u, v.U); break;
+      }
+      case 'kill': this.burst(v.e.x, v.e.k.fly ? 4.6 : 1.2, v.e.z, v.e.k.color, v.e.k.boss ? 40 : 7, v.e.k.boss ? 7 : 3); if (!this.demo) this.pop(v.e.x, 2, v.e.z, '+' + v.gold, '#ffd75e'); if (!this.demo) sfx('kill'); this.hooks.change(); break;
+      case 'leak': this.shake = .5; this.burst(v.e.x, 1.5, v.e.z, '#ff5b6e', 14, 4); sfx('leak'); this.hooks.change(); break;
+      case 'wave': sfx('wave'); this.hooks.change(); break;
+      case 'waveEnd': this.hooks.toast(`Xong đợt ${v.wave}, thưởng ${v.gold} vàng`); sfx('coin'); this.hooks.change(); break;
+      case 'over': this.hooks.over(v.win); break;
+    }
+    this.sim.events.length = 0;
+  }
+  loop(now) {
+    if (!this.alive) return; requestAnimationFrame(this.loop);
+    const dt = Math.min(this.hooks.live?.() ? .3 : .05, (now - this.last) / 1000); this.last = now; this.frame(dt);
+  }
+  status(g) {
+    const stun = new THREE.Group(), ice = new THREE.Group(), mat = c => { this.sm ||= {}; return this.sm[c] ||= new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .85 }); };
+    for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(G.star, mat('#ffe14d')), a = i / 3 * 6.283; m.position.set(Math.cos(a) * .6, 0, Math.sin(a) * .6); m.scale.setScalar(.16); stun.add(m); }
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(G.star, mat('#9fdcff')), a = i / 5 * 6.283; m.position.set(Math.cos(a) * .6, .12, Math.sin(a) * .6); m.scale.set(.2, .34, .2); ice.add(m); }
+    stun.visible = ice.visible = false; g.add(stun, ice); return { stun, ice };
+  }
+  // cập nhật nhân vật, quái và hiệu ứng trạng thái
+  actors(gdt, dt) {
+    for (const u of this.sim.units) if (!this.uv.has(u.uid)) this.addUnit(u);
+    if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
+    for (const o of this.uv.values()) {
+      o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
+      let turn = o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, a, o.side);
+    }
+    const live = new Set();
+    for (const e of this.sim.enemies) {
+      live.add(e.uid); if (!this.ev.has(e.uid)) this.addEnemy(e); const o = this.ev.get(e.uid), t = this.time * e.k.spd * 2.6 + o.bob, still = e.stunT > 0;
+      o.g.position.x += (e.x - o.g.position.x) * (o.init ? .5 : 1); o.g.position.z += (e.z - o.g.position.z) * (o.init ? .5 : 1); o.init = 1;
+      o.g.position.y = (e.k.fly ? 3.4 + Math.sin(t * .4) * .3 : still ? .12 : .12 + Math.abs(Math.sin(t * .5)) * .25);
+      let d = Math.atan2(-e.dz, e.dx) - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * .2;
+      walk(o.J, e.k.art, t, still, e.k.fly); if (o.bubble) { o.bubble.visible = e.shield > 0; o.bubble.material.opacity = .12 + e.shield * .06; }
+    }
+    for (const e of this.sim.enemies) {   // choáng: sao xoay, chậm: băng dưới chân, độc: bong bóng xanh
+      const o = this.ev.get(e.uid); if (!o) continue; const s = o.s ||= this.status(o.g), y = 1.45, t = this.time;
+      s.stun.visible = e.stunT > 0; s.ice.visible = e.slow > 0 && e.slowT > 0; if (s.stun.visible) { s.stun.position.y = y; s.stun.rotation.y = t * 6; }
+      if (e.dots.size && (o.dt = (o.dt || 0) - gdt) <= 0) { o.dt = .3; const p = o.g.position; this.vfx.rise({ x: p.x, z: p.z }, .8, '#9be86a', { n: 1, geo: 'ball', s: .2, h: e.k.fly ? 5.5 : 3, T: .8 }); }
+    }
+    for (const [id, o] of this.ev) if (!live.has(id)) { this.scene.remove(o.g); this.ev.delete(id); }
+    for (const u of this.sim.units) if (u.d.kind === 'support' || u.d.kind === 'farm') {
+      if ((u.aura = (u.aura ?? .3) - gdt) > 0) continue; u.aura = 2.6; const o = this.uv.get(u.uid); if (o) o.atk = 0;
+      const near = u.d.kind === 'farm' ? [] : this.sim.units.filter(a => a !== u && a.d.dmg && Math.hypot(a.x - u.x, a.z - u.z) <= u.s.range).slice(0, 6);
+      this.vfx.pulse(u, new THREE.Vector3(u.x, 2.4, u.z), near.map(a => new THREE.Vector3(a.x, 2, a.z)));
+    }
+    this.vfx.update(gdt);
+  }
+  draw(dt) {                        // thanh máu và số sát thương
+    const c = this.ctx, v = new THREE.Vector3(), Q = this.cam.position;
+    const P = (x, y, z) => { const d = v.set(x, y, z).distanceTo(Q); v.project(this.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h, clamp(34 / d, .45, 1.5)]; };
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, this.w, this.h); c.textAlign = 'center'; c.lineJoin = 'round';
+    if (this.tint) { const q = this.tint, k = (q.t += dt) / q.T; if (k >= 1) this.tint = null; else { c.globalAlpha = .42 * Math.min(1, k * 8) * (1 - k); c.fillStyle = q.c; c.fillRect(0, 0, this.w, this.h); c.globalAlpha = 1; } }
+    for (const e of this.sim.enemies) {
+      if (e.hp >= e.max && !e.k.boss) continue;
+      const q = P(e.x, (e.k.fly ? 3.4 : 0) + e.k.size * BIG * 1.45 + .4, e.z); if (!q) continue; const [x, y, k] = q, w = (e.k.boss ? 100 : 40) * k, h = Math.max(3, (e.k.boss ? 10 : 6) * k);
+      c.fillStyle = '#1d1830'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, h + 2); c.fillStyle = e.stunT > 0 ? '#ffe14d' : e.slow > 0 ? '#6fc6ff' : e.k.boss ? '#ff4d6a' : '#5fe07a'; c.fillRect(x - w / 2, y, w * Math.max(0, e.hp / e.max), h);
+    }
+    for (const u of this.sim.units) if (u.level > 1) { const q = P(u.x, .1, u.z); if (!q || q[2] < .5) continue; const y = q[1] + 14 * q[2], t = 'Cấp ' + u.level; c.fillStyle = '#ffd75e'; c.strokeStyle = '#1d1830'; c.lineWidth = 3; c.font = `700 ${Math.round(14 * q[2])}px "Baloo 2", sans-serif`; c.strokeText(t, q[0], y); c.fillText(t, q[0], y); }
+    if (this.friends) for (const f of this.friends.values()) { const p = f.p.pos, q = P(p.x, p.y + 4.1, p.z); if (!q) continue; c.font = `800 ${Math.round(17 * Math.max(.75, q[2]))}px "Baloo 2", sans-serif`; c.strokeStyle = '#1d1830'; c.lineWidth = 4; c.strokeText(f.name, q[0], q[1]); c.fillStyle = '#fff'; c.fillText(f.name, q[0], q[1]); }
+    this.pops = this.pops.filter(p => {
+      p.t += dt; const k = p.t / .8; if (k >= 1) return false; const q = P(p.p.x, p.p.y + k * 1.8, p.p.z); if (!q) return true; const [x, y, z] = q;
+      c.globalAlpha = 1 - k * k; c.font = `800 ${Math.round((p.big ? 20 : 16) * Math.max(.7, z))}px "Baloo 2", sans-serif`; c.strokeStyle = '#1d1830'; c.lineWidth = 3.5; c.strokeText(p.text, x + p.ox, y); c.fillStyle = p.color; c.fillText(p.text, x + p.ox, y); c.globalAlpha = 1; return true;
+    });
+  }
+  destroy() {
+    this.alive = false; this.ac?.abort(); this.ctx.setTransform(1, 0, 0, 1, 0, 0); this.ctx.clearRect(0, 0, this.overlay.width, this.overlay.height);
+    this.scene.traverse(o => o.isInstancedMesh && o.dispose());
+    // canvas được thay mới ở main.js nên giải phóng hẳn ngữ cảnh WebGL
+    this.scene.traverse(o => o.isDirectionalLight && o.dispose()); this.r.dispose(); this.r.forceContextLoss();
+  }
+}
+
+export class Battle extends View {
+  constructor(canvas, overlay, stage, stars, hooks, me = 'toi', saved = null, shirt = 0) {
+    const sim = new Sim(stage, stars, Math.random, me); if (saved) { sim.load(saved); sim.join(me, stars); } super(canvas, overlay, sim, hooks); this.friends = new Map();
+    this.yaw = Math.PI / 2; this.pitch = .42; this.dist = this.wantDist = 17; this.focus = new THREE.Vector3(); this.overview = false;
+    this.world = buildWorld(this.scene, this.sim); this.player = new Player(this.scene, this.world.start, this.world.solids, this.world.blocks, COLORS[shirt]); this.player.pos.x -= shirt * 2.6; this.focus.copy(this.player.pos);
+    const over = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: op, depthWrite: false })); m.visible = false; m.renderOrder = 2; this.scene.add(m); return m; };
+    this.rangeDisc = over(G.disc, .18); this.rangeRing = over(G.ring, .9);
+    this.ghostMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .7, flatShading: true }); this.ghost = new THREE.Group(); this.scene.add(this.ghost);
+    this.resize(); this.bind(); this.camera(0);
+    this.alive = true; this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+  }
+  // bạn chơi khác trong phòng
+  friend(pid, name, color) { let f = this.friends.get(pid); if (!f) this.friends.set(pid, f = { p: new Player(this.scene, this.world.start, [], [], COLORS[color]) }); f.name = name; f.color = COLORS[color]; f.p.g.visible = true; return f; }
+  unfriend(pid) { const f = this.friends.get(pid); if (f) { this.scene.remove(f.p.g); this.friends.delete(pid); } }
+  where() { const p = this.player, r = v => Math.round(v * 100) / 100; return [r(p.pos.x), r(p.pos.y), r(p.pos.z), r(p.face), r(p.move)]; }
+  // chủ phòng chuyển sang tab khác thì trận vẫn phải chạy cho bạn bè
+  tick(dt) { if (!this.alive || this.paused) return; this.sim.step(dt * this.speed); this.hooks.out?.(this.sim.events); const over = this.sim.events.find(v => v.type === 'over'); this.sim.events.length = 0; if (over) this.hooks.over(over.win); }
+  // Camera xoay quanh người chơi, hoặc quanh giữa bản đồ khi bật toàn cảnh
+  camera(dt) {
+    const p = this.player.pos, k = dt ? 1 - Math.exp(-dt * 10) : 1, to = this.overview ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(p.x, p.y + 2.6, p.z);
+    this.focus.lerp(to, k); this.dist += (this.wantDist - this.dist) * k;
+    const f = this.focus, cp = Math.cos(this.pitch), dx = Math.sin(this.yaw) * cp, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * cp;
+    this.world.clouds.visible = !this.overview;
+    // cây chắn tầm nhìn thì tạm ẩn, nhà và đá thì đẩy camera lại gần người chơi
+    let free = this.dist; const block = new Set();
+    if (!this.overview) for (const o of this.world.solids) {
+      if (!o.hi || Math.hypot(o.x - f.x, o.z - f.z) > this.dist + 8) continue;
+      for (let t = .5; t < this.dist + 1; t += .5) {
+        let r = o.parts && f.y + dy * t < o.lo ? 1.1 : (o.view || o.r) + .6; const y = f.y + dy * t;
+        if (o.parts) r += 2.6 * t / this.dist; else if (o.lo && y < o.lo) r = o.r + .4;
+        if (y > o.hi + .5 || Math.hypot(o.x - f.x - dx * t, o.z - f.z - dz * t) > r) continue;
+        if (o.parts) block.add(o); else free = Math.min(free, Math.max(3.5, t - .8)); break;
+      }
+    }
+    if (!this.overview) for (const o of this.world.blocks) { const m = this.dist + Math.max(o.w, o.d); if (Math.abs(o.x - f.x) > m || Math.abs(o.z - f.z) > m) continue; for (let t = 1; t < free + .8; t += .5) if (f.y + dy * t < o.h + .5 && Math.abs(f.x + dx * t - o.x) < o.w / 2 + .5 && Math.abs(f.z + dz * t - o.z) < o.d / 2 + .5) { free = Math.max(3, t - .8); break; } }
+    for (const o of this.world.solids) if (o.parts) this.world.hide(o, block.has(o)); this.dist = free;
+    const c = cp * this.dist, q = this.cam.position; q.set(this.focus.x + Math.sin(this.yaw) * c, this.focus.y + Math.sin(this.pitch) * this.dist, this.focus.z + Math.cos(this.yaw) * c);
+    q.y = Math.max(q.y, height(q.x, q.z) + .7); if (this.shake > 0) { this.shake -= dt; q.x += (Math.random() - .5) * this.shake; q.y += (Math.random() - .5) * this.shake; }
+    this.cam.lookAt(this.focus); this.cam.updateMatrixWorld();
+  }
+  toggleView() {
+    this.overview = !this.overview;
+    if (this.overview) { this.back = [this.yaw, this.pitch, this.wantDist]; const tall = this.w < this.h; this.yaw = tall ? Math.PI / 2 : 0; this.pitch = 1.02; this.wantDist = (tall ? 104 : clamp(118 / (this.w / this.h) * 1.15, 62, 100)) * HALF_W / 46; }
+    else [this.yaw, this.pitch, this.wantDist] = this.back; this.hooks.change();
+  }
+  zoom(f) { this.wantDist = clamp(this.wantDist * f, this.overview ? 35 : 6, this.overview ? 170 : 60); }
+  bind() {
+    const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v = new THREE.Vector2(), out = new THREE.Vector3(), cv = this.canvas;
+    this.aim = ([x, y]) => { const b = cv.getBoundingClientRect(); v.set((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2); ray.setFromCamera(v, this.cam); return ray.ray.intersectPlane(plane, out) && out.clone(); };
+    const pts = new Map(); let moved = 0, multi = false, gap = 0; this.ac = new AbortController(); const o = { signal: this.ac.signal };
+    cv.addEventListener('contextmenu', e => e.preventDefault(), o);
+    cv.addEventListener('pointerdown', e => {
+      try { cv.setPointerCapture(e.pointerId); } catch { /* bỏ qua */ }
+      if (!pts.size) { moved = 0; multi = false; } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1) { multi = true; const [a, b] = [...pts.values()]; gap = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+      this.mouse = [e.clientX, e.clientY];
+    }, o);
+    cv.addEventListener('pointermove', e => {
+      this.mouse = [e.clientX, e.clientY]; const q = pts.get(e.pointerId); if (!q) return;
+      const dx = e.clientX - q[0], dy = e.clientY - q[1]; q[0] = e.clientX; q[1] = e.clientY; moved += Math.hypot(dx, dy);
+      if (pts.size > 1) { const [a, b] = [...pts.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (g > 10 && gap > 10) this.zoom(gap / g); gap = g; return; }
+      if (moved < 8) return; this.yaw -= dx * .0062; this.pitch = clamp(this.pitch + dy * .005, -.12, 1.45);
+    }, o);
+    const up = e => {
+      const had = pts.delete(e.pointerId); if (!had || pts.size || e.type === 'pointercancel' || multi || moved >= 8) return;
+      if (e.button === 2) return this.setPlacing(null); if (e.button) return;
+      const p = this.aim([e.clientX, e.clientY]);
+      if (this.placing) {
+        if (!p) return; const x = snap(p.x), z = snap(p.z), err = this.sim.placeError(this.placing, x, z);
+        if (err) { this.hooks.toast(err); sfx('no'); return; }
+        const u = this.hooks.place(this.placing, x, z); if (!e.shiftKey) { this.setPlacing(null); if (u) this.select(u); } return;
+      }
+      const hit = ray.intersectObjects([...this.uv.values()].map(o => o.body))[0];
+      this.select(hit ? hit.object.userData.u : p && this.sim.units.find(u => Math.hypot(u.x - p.x, u.z - p.z) < 1.6) || null);
+    };
+    cv.addEventListener('pointerup', up, o); cv.addEventListener('pointercancel', up, o);
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0014)); }, { ...o, passive: false });
+    addEventListener('resize', () => this.resize(), o); addEventListener('blur', () => this.keys.clear(), o);
+    addEventListener('keyup', e => this.keys.delete(e.code), o);
+    addEventListener('keydown', e => { if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey) return; this.keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.jump(); } if (e.code.startsWith('Arrow')) e.preventDefault(); }, o);
+    // cần điều khiển cho màn hình cảm ứng
+    const pad = this.hooks.pad, knob = pad.firstElementChild; let id = null;
+    const set = e => { const b = pad.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / R, y = (e.clientY - b.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.stick = { x, y }; knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`; };
+    const end = e => { if (e.pointerId !== id) return; id = null; this.stick = { x: 0, y: 0 }; knob.style.transform = ''; };
+    pad.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch { /* bỏ qua */ } set(e); }, o); pad.addEventListener('pointermove', e => { if (e.pointerId === id) set(e); }, o); pad.addEventListener('pointerup', end, o); pad.addEventListener('pointercancel', end, o);
+  }
+  jump() { if (this.player.jump()) sfx('jump'); }
+  walk(dt) {
+    const K = this.keys, on = (...c) => c.some(k => K.has(k)) ? 1 : 0; let x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + this.stick.x, y = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + this.stick.y;
+    if (document.querySelector('dialog[open]')) x = y = 0; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+    if (K.has('KeyQ')) this.yaw += dt * 2; if (K.has('KeyE')) this.yaw -= dt * 2;
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.player.update(dt, x * c + y * s, -x * s + y * c, on('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .92);
+  }
+  setPlacing(id) { this.placing = id; this.mouse = matchMedia('(hover:hover)').matches ? this.mouse : null; if (id) { this.selected = null; this.ghost.clear(); this.ghost.add(makeFigure(id, this.ghostMat).root); } this.hooks.change(); }
+  select(u) { this.selected = u; this.hooks.change(); }
+  frame(dt) {
+    const gdt = this.paused ? 0 : dt * this.speed, S = 1 / 30; this.acc += gdt; this.time += gdt;
+    while (this.acc >= S) { this.sim.step(S); this.acc -= S; }
+    this.events(); this.walk(dt); for (const o of this.friends.values()) o.p.follow(dt); this.camera(dt); this.world.update(this.time, dt, this.focus);
+    this.actors(gdt, dt);
+    this.markers();
+    this.r.render(this.scene, this.cam); this.draw(dt); this.minimap();
+  }
+  markers() {
+    let x, z, r, col = '#ffffff'; const hover = this.placing && this.mouse && this.aim(this.mouse);
+    if (hover) {
+      x = snap(hover.x); z = snap(hover.z); r = byId[this.placing].range; const bad = this.sim.placeError(this.placing, x, z); col = bad ? '#ff4d5e' : '#7dffb0';
+      this.ghost.position.set(x, .42, z); this.ghost.rotation.y = this.yaw; this.ghostMat.color.set(bad ? '#ff9aa5' : '#fff');
+    } else if (this.selected) { x = this.selected.x; z = this.selected.z; r = this.selected.s.range; }
+    this.ghost.visible = !!hover; this.rangeDisc.visible = this.rangeRing.visible = r > 0;
+    if (r) { this.rangeDisc.position.set(x, .2, z); this.rangeRing.position.set(x, .22, z); this.rangeDisc.scale.setScalar(r); this.rangeRing.scale.setScalar(r); this.rangeDisc.material.color.set(col); this.rangeRing.material.color.set(col); }
+  }
+  minimap() {
+    const m = this.map, c = m.getContext('2d'), W = m.width, k = W / (HALF_W * 2 + 12), X = x => (x + HALF_W + 6) * k, Y = z => (z + HALF_H + 6) * k, st = this.st; m.height !== Math.round((HALF_H * 2 + 12) * k) && (m.height = Math.round((HALF_H * 2 + 12) * k));
+    c.fillStyle = st.ground; c.fillRect(0, 0, W, m.height); c.strokeStyle = st.path; c.lineWidth = PATH_W * k * 1.2; c.beginPath(); st.pts.forEach(([x, z], i) => c[i ? 'lineTo' : 'moveTo'](X(x), Y(z))); c.stroke();
+    const dot = (x, z, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(X(x), Y(z), r, 0, 7); c.fill(); };
+    for (const u of this.sim.units) dot(u.x, u.z, 5, u.d.color); for (const e of this.sim.enemies) dot(e.x, e.z, e.k.boss ? 9 : 4, '#e2264d'); const b = this.sim.path.at(1e9); dot(b.x, b.z, 7, '#5fe0d0');
+    for (const f of this.friends.values()) dot(f.p.pos.x, f.p.pos.z, 7, f.color); const p = this.player.pos, a = this.yaw + Math.PI; c.save(); c.translate(clamp(X(p.x), 8, W - 8), clamp(Y(p.z), 8, m.height - 8)); c.rotate(-a); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-22, 40); c.lineTo(22, 40); c.fill(); c.restore();
+    dot(clamp(p.x, -HALF_W - 4, HALF_W + 4), clamp(p.z, -HALF_H - 4, HALF_H + 4), 8, '#221c3a'); dot(clamp(p.x, -HALF_W - 4, HALF_W + 4), clamp(p.z, -HALF_H - 4, HALF_H + 4), 6, '#fff');
+  }
+}
+export const short = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n));
+
+// Khung xem chiêu: sân nhỏ, quái đi qua, nhân vật tự ra chiêu liên tục
+export class Demo extends View {
+  constructor(canvas, overlay, id) {
+    const sim = new Sim({ pts: [[-17, 0], [17, 0]], foes: WORLDS[0].foes, waves: 1, list: () => [], hpAt: () => 30, bossHp: 1 }), no = () => {}; sim.lives = 1e9; sim.obstacles = [];
+    super(canvas, overlay, sim, { toast: no, change: no, over: no, team: [] }); this.demo = true;
+    const s = this.scene; s.background = new THREE.Color('#8fcdf0');
+    this.mesh(G.box, '#7cc46a', 0, -.5, 0, 90, 1, 60); this.mesh(G.box, '#e9d3a0', 0, .04, 0, 90, .08, 4); this.mesh(G.box, '#5ea65a', 0, 2, -22, 90, 5, 6);
+    for (let i = 0; i < 9; i++) { const x = -26 + i * 6.5, z = -14 - i % 3 * 2; this.mesh(G.box, '#80583c', x, 1.4, z, .7, 2.8, .7); this.mesh(G.box, '#3f9560', x, 4, z, 3.4, 3, 3.4); this.mesh(G.box, '#3f9560', x, 6, z, 2, 1.6, 2); }
+    s.add(new THREE.HemisphereLight('#ffffff', '#5ea65a', 1.9)); const sun = new THREE.DirectionalLight('#fff1d6', 2.4); sun.position.set(-14, 24, 14); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 18, bottom: -18, far: 70 }); s.add(sun);
+    this.resize(); this.setUnit(id); this.alive = true; this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+  }
+  setUnit(id) {
+    const s = this.sim; for (const o of this.uv.values()) this.scene.remove(o.g); for (const o of this.ev.values()) this.scene.remove(o.g); this.uv.clear(); this.ev.clear(); s.units = []; s.enemies = []; s.tasks = []; this.tint = null; s.events = []; this.pops = []; this.vfx.clear();
+    const d = byId[id], put = (id, x, z) => { const u = { uid: ++s.uid, id, d: byId[id], x, z, level: 1, t: .5, spent: 0, target: 'near', dealt: 0 }; s.units.push(u); this.addUnit(u); return u; };
+    const line = d.kind === 'line', calm = !d.dmg; this.main = put(id, calm ? 0 : line ? -8 : -6, line ? -2.9 : -3.8); this.main.target = 'first'; if (d.kind === 'support') { put(24, -5.2, -4.2); put(17, 5.2, -4.2); } s.refresh(); if (d.dmg) this.main.s.range = Math.min(d.range, line ? 15 : 10.5);
+    this.n = 0; this.t = 0; for (let i = 0; i < 6; i++) this.foe(9 + i * 3.1);
+  }
+  ult() {                           // xem trước tuyệt chiêu: tăng máu quái để thấy trọn hiệu ứng
+    const s = this.sim, u = this.main; if (!ULT[u.id]) return; s.ults[u.id] = 0; for (const e of s.enemies) e.hp = e.max = Math.max(e.max, (u.d.dmg || 20) * 14); if (!s.enemies.length) for (let i = 0; i < 5; i++) this.foe(10 + i * 3); s.castUlt(u.id); this.show = 3.2;
+  }
+  foe(d) {                          // cứ 4 con thì có 1 quái bay
+    const s = this.sim, d0 = this.main.d, type = this.n++ % 4 === 2 ? 'fly' : 'basic'; s.wave = 1; s.spawn(type); const e = s.enemies.at(-1), hit = d0.dmg ? d0.dmg + (d0.dot || 0) * 2 : 22; e.d = d; Object.assign(e, s.path.at(d)); e.hp = e.max = hit * (d0.cd < .8 ? 9 : 4.6);
+  }
+  frame(dt) {
+    this.acc += dt; this.time += dt; this.t += dt; const S = 1 / 30, s = this.sim;
+    while (this.acc >= S) { s.step(S); this.acc -= S; }
+    if (this.t > 1) { this.t = 0; if (s.enemies.length < 7 && !s.enemies.some(e => e.d < 5)) this.foe(2); }
+    this.events(); this.show = (this.show || 0) - dt; this.far = (this.far ?? 1) + ((this.show > 0 ? 1.75 : 1) - (this.far ?? 1)) * Math.min(1, dt * 5);
+    const w = this.w / this.h, k = Math.max(1, 1.45 / w) * this.far, q = this.cam.position; q.set(Math.sin(this.time * .3) * 2.4, 7.4 * k, 11.5 * k); if (this.shake > 0) { this.shake -= dt; q.x += (Math.random() - .5) * this.shake; q.y += (Math.random() - .5) * this.shake; } this.cam.lookAt(0, 1.9 + (this.far - 1) * 4, -1.8); this.cam.updateMatrixWorld();
+    if (this.main.d.kind === 'farm' && !(this.main.aura > 0)) this.pop(0, 5, -3.8, '+' + this.main.d.gold + ' vàng', '#ffd75e', 1);
+    this.actors(dt, dt); this.r.render(this.scene, this.cam); this.draw(dt);
+  }
+}
