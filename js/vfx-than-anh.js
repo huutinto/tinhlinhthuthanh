@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { NHIP2 } from './ult.js';
 import { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, facet, solid, flat, puff } from './vfx-dia-chan.js';
 // trăng khuyết: lưỡi cong nhọn hai đầu, quét từ trên xuống rồi tan dần theo đuôi. m quay về phía người xem
-function khuyet(F, p, r, T, rz, flip, layers, order = 6) {
+export function khuyet(F, p, r, T, rz, flip, layers, order = 6) {
   const eye = F.eye || V(0, 20, 30), N = 30, A0 = 2.0, A1 = -1.35; layers.forEach(([c0, c1, thick, off, op], li) => {
     const P = [], C = new Float32Array((N + 1) * 8), I = [], a = new THREE.Color(c0), b = new THREE.Color(c1); for (let i = 0; i <= N; i++) { const s = i / N, t = A0 + (A1 - A0) * s, w = thick * Math.sin(PI * s ** .85) ** .9, R = 1 - off; P.push(Math.cos(t) * R, Math.sin(t) * R, 0, Math.cos(t) * (R - w), Math.sin(t) * (R - w) * .98, 0); if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 4)); g.setIndex(I); const m = new THREE.Mesh(g, basic({ vertexColors: true, depthTest: li < 1 })); m.frustumCulled = false; m.renderOrder = order + li; m.position.copy(p); m.lookAt(eye); m.rotateZ(rz); m.scale.set(r * flip, r, r);
