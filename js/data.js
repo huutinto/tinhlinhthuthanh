@@ -47,7 +47,7 @@ export const UNITS = [
   U(25,'Bong Bóng','R','splash','#79d4ff',110,5,1.1,5.2,{r:1.6,slow:.3,slowT:1.6},'Bong bóng làm chậm 30%.'),
   U(26,'Tuyết Sơn','SR','splash','#a9d8ff',180,14,1.4,5.8,{r:2,slow:.4,slowT:2},'Bão tuyết làm chậm 40%.'),
   U(27,'Vang Vọng','SSR','line','#9fc4ff',260,34,.9,6.5,{},'Sóng âm liên tục xuyên hàng quái.'),
-  U(28,'Mây Bồng','R','splash','#cfe4ff',130,13,1.3,6,{r:1.8},'Mây giông tầm khá, nổ lan.'),
+  U(28,'Phù Thủy Sấm Chớp','R','splash','#4fdcff',130,13,1.3,6,{r:1.8},'Tia điện phóng từ sách phép, lan sang quái đứng gần.'),
   U(29,'Mộng Du','SSR','splash','#8b4dff',280,34,1.8,6,{r:2,stun:.4,stunT:1.4},'Kéo quái vào cơn mơ, gây choáng.'),
   U(30,'Bão Cát','SR','splash','#e8bd62',170,17,1.3,5.4,{r:2,slow:.2,slowT:1.2},'Cát xoáy nổ lan và làm chậm.'),
   U(31,'Dạ Nguyệt','UR','splash','#7a55d6',450,70,1.4,6.8,{r:2.6,dot:35,dotT:3},'Bóng đêm nuốt chửng, để lại độc.'),

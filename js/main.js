@@ -184,7 +184,7 @@ const held = {};                     // tự tung chiêu: chờ có từ 3 quái
 function autoUlt() {
   const s = battle.sim; if (!s.active) return;
   for (const id in s.ults) {
-    if (!save.auto[id] || s.ults[id] > 0) { held[id] = 0; continue; } const u = s.units.find(u => u.id === +id && u.o === s.me); if (!u) continue; const U = ULT[id], l = s.alive().filter(e => (u.d.air || !e.k.fly) && (!U.local || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range));
+    if (!save.auto[id] || s.ults[id] > 0) { held[id] = 0; continue; } const u = s.units.find(u => u.id === +id && u.o === s.me); if (!u) continue; const U = ULT[id], l = s.alive().filter(e => (u.d.air || !e.k.fly) && (!U.local || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
     if (!l.length && !U.always) continue; held[id] = (held[id] || 0) + .3; if (l.length < 3 && !l.some(e => e.k.boss) && held[id] < 3) continue; held[id] = -1; if (net && !net.host) net.act('ult', [+id]); else run(meId(), 'ult', [+id]);
   }
 }

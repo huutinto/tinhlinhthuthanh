@@ -1,6 +1,7 @@
 // Hiệu ứng chiêu. Mỗi nhân vật có một mục riêng trong CAST (theo số thứ tự).
 import * as THREE from 'three';
 import { BOX, lam } from './world.js';
+import { tiaDien, ultEldon, xungLen } from './vfx-eldon.js';
 import { banCungThu, ultCungThu } from './vfx-cung-thu.js';
 import { chemThanAnh, ultThanAnh } from './vfx-than-anh.js';
 import { danhDiaChan, ultDiaChan } from './vfx-dia-chan.js';
@@ -131,6 +132,7 @@ export class Vfx {
     fn?.(this, a, b, c, r, to, u);
   }
   ult(id, o, eye) { this.eye = eye; this.big = true; ULTFX[id]?.(this, o); this.wait(3.5, () => { this.big = false; }); }
+  xung(p) { xungLen(this, p); }
   thunder(p) { const t = V(p.x, .2, p.z); this.bolt(V(p.x + rnd(-2, 2), 16, p.z), t, '#fff6a8', .7, 7, 1.6); this.bolt(V(p.x, 16, p.z), t, '#ffffff', .3, 7, 1); this.ring(p, 3.4, '#fff6a8', .4); this.burst(t, '#cfe4ff', 6, 6); }
   // nhân vật hỗ trợ: nhịp hào quang định kỳ và tia nối tới đồng đội được tăng sức
   pulse(u, a, allies) { const f = AURA[u.id]; if (!f || this.list.length > 190) return; const p = V(u.x, .3, u.z); this.ring(p, u.d.range, u.d.color, 1, 'ring', .55); f(this, p, u.d.color, a); if (u.id === 21) return allies.forEach((t, i) => this.wait(.12 + i * .08, () => this.sweeten(a, t))); for (const t of allies) this.shoot(a, t, u.d.color, { s: .28, T: .45, arc: 1.6, trail: .22, end: () => this.rise(V(t.x, 0, t.z), 1, u.d.color, { n: 5, s: .18, h: 3, T: .8 }) }); }
@@ -167,7 +169,7 @@ const CAST = {
   25: (F, a, b, c, r) => { for (let i = 0; i < 9; i++) { const q = V(b.x + rnd(-r, r) * .7, rnd(.6, 2.4), b.z + rnd(-r, r) * .7), S = rnd(.3, .8), T = rnd(.6, 1.1); F.add('ball', i % 3 ? c : '#ffffff', T, () => {}, (m, k) => { m.position.lerpVectors(a, q, ease(Math.min(1, k * 2))); m.position.y += k * .8; m.scale.setScalar(k > .92 ? S * 1.5 : S * Math.min(1, k * 4)); m.material.opacity = k > .92 ? .2 : .45; }, .45); } F.ring(b, r, c, .7); },
   26: (F, a, b, c, r) => { F.fall(b, r, '#ffffff', { n: 18, geo: 'octa', s: [.17, .17, .17], h: 6, T: .9, spin: 5 }); F.wait(.15, () => { F.spikes(b, r * .9, c, 8, 2.8, 1, .5); F.ring(b, r, '#eaf7ff', .9, 'disc', .55); }); },
   27: (F, a, b, c) => F.along(a, b, 7, .045, (p, i) => { for (const s of [1, .6]) F.add('hoop', s === 1 ? c : '#ffffff', .4, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(s * (.8 + i * .16) * (.6 + .7 * k)); m.material.opacity = 1 - k; }, 1); }),
-  28: (F, a, b, c, r) => { for (let i = 0; i < 5; i++) F.add('ball', i % 2 ? '#ffffff' : c, .95, m => { m.position.set(b.x + (i - 2) * r * .4, 6.6 + (i % 2) * .5, b.z + rnd(-.6, .6)); }, (m, k) => { m.scale.set(r * .42, r * .28, r * .4).multiplyScalar(Math.min(1, k * 6)); m.material.opacity = .9 * (1 - k * k); }, .9); F.wait(.18, () => { F.bolt(V(b.x, 6.2, b.z), V(b.x, .2, b.z), '#fff6a8', .32, 5, .9); F.ring(b, r, '#fff6a8', .4); F.burst(b, '#cfe4ff', 5, 4); }); },
+  28: (F, a, b, c, r, to, u) => tiaDien(F, a, b, r, to, u),
   29: (F, a, b, c, r) => { F.dome(b, r, c, 1, .45); F.twist(b, r * .8, '#ff9df0', { h: 4, n: 5, T: 1 }); for (let i = 0; i < 6; i++) F.add(i % 2 ? 'arc' : 'octa', i % 2 ? '#ffe9a8' : '#ffd0ff', 1.1, () => {}, (m, k) => { const q = i / 6 * 6.283 + k * 5; m.position.set(b.x + Math.cos(q) * r * .8, 1 + i * .35 + k, b.z + Math.sin(q) * r * .8); m.lookAt(F.eye); m.scale.setScalar((i % 2 ? .55 : .25) * hump(Math.min(1, k + .1))); }, 1); },
   30: (F, a, b, c, r) => { F.twist(b, r * .95, c, { h: 7, n: 10, T: 1.1 }); F.puff(b, r, '#d9b071', 6, .9, .35); F.suck(b, r, '#a8763c', 10, .9); },
   31: (F, a, b, c, r) => { F.shoot(a, V(b.x, 5.5, b.z), '#1a0c30', { s: .9, T: .25, end: () => { F.add('ball', '#12071f', .5, () => {}, (m, k) => { m.position.set(b.x, 5.5 * (1 - k * k) + .4, b.z); m.scale.setScalar(1.1 + k * .5); }, .95, () => { F.dome(b, r, '#1a0c30', .8, .75); F.ring(b, r, c, .8); F.spikes(b, r, '#2b1450', 9, 4, .9, .4); F.rise(b, r * .8, c, { n: 10, s: .22, h: 4.5 }); }); F.add('arc', '#cbb8ff', .55, m => m.position.set(b.x, 6.8, b.z), (m, k) => { m.lookAt(F.eye); m.scale.setScalar(1.8); m.material.opacity = 1 - k; }, 1); } }); },
@@ -257,7 +259,7 @@ const ULTFX = {
   24: (F, o) => ultCungThu(F, o),
   25: (F, { c, foes }) => { for (const e of some(foes)) if (Math.hypot(e.x - c.x, e.z - c.z) < 14) { const y = e.fly ? 4.6 : 1.4; for (const [s, col, o] of [[2.3, '#79d4ff', .4], [.5, '#ffffff', .8]]) F.add('ball', col, 1.5, () => {}, (m, k) => { m.position.set(e.x + (s < 1 ? .9 : 0), y + (s < 1 ? .9 : 0) + Math.sin(k * 8) * .3, e.z + (s < 1 ? 1 : 0)); m.scale.setScalar(s * Math.min(1, k * 6)); }, o, s < 1 ? null : () => { F.dome(V(e.x, 0, e.z), 3.6, '#dff6ff', .35, .7); F.burst(V(e.x, y, e.z), '#79d4ff', 6, 6); }); } for (let i = 0; i < 26; i++) { const q = V(c.x + rnd(-13, 13), 0, c.z + rnd(-9, 9)), S = rnd(.4, 1.3); F.add('ball', i % 3 ? '#79d4ff' : '#ffffff', rnd(1.4, 2.4), () => {}, (m, k) => { m.position.set(q.x + Math.sin(k * 6 + i), k * 9, q.z); m.scale.setScalar(S * Math.min(1, k * 5)); m.material.opacity = .4 * Math.min(1, (1 - k) * 5); }, .4); } F.wait(1.5, () => F.quake?.(.4)); },
   26: (F, { c, dome, foes }) => { F.ring(c, dome, '#eaf7ff', 2.4, 'disc', .6); F.ring(c, dome, '#ffffff', 1); F.fall(c, Math.min(24, dome), '#ffffff', { n: 60, geo: 'octa', s: [.32, .32, .32], h: 14, T: 1.8, spin: 5 }); F.wait(.4, () => { F.spikes(c, Math.min(16, dome), '#a9d8ff', 20, 8, 1.8, 1.1); for (const e of some(foes)) F.spikes(e, 1.8, '#e4f6ff', 5, 4, 1.8, .6); F.quake?.(.5); }); },
-  28: (F, { c, W }) => { for (let i = 0; i < 9; i++) F.add('ball', i % 2 ? '#5a6a8c' : '#8a9ac0', 2.5, () => {}, (m, k) => { m.position.set(c.x + (i - 4) * W * .2, 16 + (i % 3), c.z + ((i * 7) % 5 - 2) * 2); m.scale.set(W * .19, 2.8, 6).multiplyScalar(Math.min(1, k * 6)); m.material.opacity = .9 * Math.min(1, (1 - k) * 4); }, .9); },
+  28: (F, o) => ultEldon(F, o),
   30: (F, { c }) => { F.twist(c, 14, '#e8bd62', { h: 18, n: 16, T: 2 }); F.twist(c, 8, '#fff0c0', { h: 18, n: 9, T: 1.8, dir: -1 }); F.puff(c, 14, '#d9b071', 10, 2, .4); for (let i = 0; i < 3; i++) F.wait(i * .3, () => F.suck(c, 17, '#a8763c', 20, 1.1)); F.wait(1, () => { F.ring(c, 16, '#ffe6b0', .7); F.quake?.(.5); }); },
 };
 export const hasUlt = id => !!ULTFX[id];

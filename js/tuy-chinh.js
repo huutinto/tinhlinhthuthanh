@@ -12,6 +12,7 @@ export const ANH = {
   13: 'assets/ava/13.webp',
   21: 'assets/ava/21.webp',
   24: 'assets/ava/24.webp',
+  28: 'assets/ava/28.webp',
   34: 'assets/ava/34.webp',
 };
 // Độ rộng bản đồ: Rừng, Ocean, Tiệm bánh. 1 là cỡ gốc, tối đa 1.6

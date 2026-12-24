@@ -142,7 +142,7 @@ export class Sim {
   boost(u) { return 1 + u.buff; }
   // Tung tuyệt chiêu. Trả về câu báo lỗi, hoặc null nếu thành công
   castUlt(id) {
-    const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range));
+    const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
     if (!U || !u || this.over) return 'Chưa đặt nhân vật này'; if (this.ults[id] > 0) return `Còn ${Math.ceil(this.ults[id])} giây hồi chiêu`; if (!all.length && !U.always) return U.local ? 'Chưa có quái trong tầm đánh' : u.d.air ? 'Chưa có quái để đánh' : 'Chưa có quái đất để đánh';
     // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh nhắm con nhiều máu nhất
     const c = id === 2 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];

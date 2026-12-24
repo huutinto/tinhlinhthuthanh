@@ -13,6 +13,7 @@ import { makeFigure, pose } from './models.js';
 import { ult34 } from './dia-chan.js';
 import { ult2 } from './than-anh.js';
 import { ult24 } from './cung-thu.js';
+import { ult28 } from './may-bong.js';
 import { makeMonster, walk } from './monsters.js';
 import { WORLDS } from './worlds.js';
 
@@ -34,7 +35,7 @@ export class View {
     this.canvas = canvas; this.overlay = overlay; this.ctx = overlay.getContext('2d'); this.map = hooks.map; this.keys = new Set(); this.stick = { x: 0, y: 0 };
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
     r.setPixelRatio(Math.min(matchMedia('(pointer:coarse)').matches ? 1.5 : 2, devicePixelRatio)); r.shadowMap.enabled = true;
-    this.scene = new THREE.Scene(); this.vfx = new Vfx(this.scene); this.vfx.quake = t => { this.shake = Math.max(this.shake, t); }; this.cam = new THREE.PerspectiveCamera(58, 1, .3, 900);
+    this.scene = new THREE.Scene(); this.vfx = new Vfx(this.scene); this.vfx.noi = uid => this.uv?.get(uid)?.J; this.vfx.quake = t => { this.shake = Math.max(this.shake, t); }; this.cam = new THREE.PerspectiveCamera(58, 1, .3, 900);
   }
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.w = w; this.h = h;
@@ -80,11 +81,11 @@ export class View {
       case 'crit': this.pop(v.e.x, 4, v.e.z, 'Chí mạng', '#ffd75e', 1); break;
       case 'exec': this.pop(v.e.x, 3.6, v.e.z, 'Xóa', '#e0a5ff', 1); break;
       case 'attack': this.attackFx(v); break;
-      case 'bolt': this.vfx.thunder(v); break;
+      case 'bolt': this.vfx.thunder(v); break; case 'xung': this.vfx.xung(v); break;
       case 'gold': this.pop(v.u.x, 5.5, v.u.z, `+${v.gold} vàng`, '#ffd75e', 1); if (!this.demo) sfx('coin'); this.hooks.change(); break;
       case 'ult': {
-        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 1) o.spin = 2.5; if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: [2, 24, 34].includes(v.u.id) ? 1.1 : 2.2 };
-        this.vfx.ult(v.u.id, { a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
+        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 1) o.spin = 2.5; if (v.u.id === 28) { o.ev = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: [2, 24, 28, 34].includes(v.u.id) ? 1.1 : 2.2 };
+        this.vfx.ult(v.u.id, { u: v.u, a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: v.U.tam ? v.u.s.range * v.U.tam : D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
         if (!D) sfx('ult'); this.hooks.ult?.(v.u, v.U); break;
       }
       case 'kill': this.burst(v.e.x, v.e.k.fly ? 4.6 : 1.2, v.e.z, v.e.k.color, v.e.k.boss ? 40 : 7, v.e.k.boss ? 7 : 3); if (!this.demo) this.pop(v.e.x, 2, v.e.z, '+' + v.gold, '#ffd75e'); if (!this.demo) sfx('kill'); this.hooks.change(); break;
@@ -111,7 +112,7 @@ export class View {
     if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
     for (const o of this.uv.values()) {
       o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
-      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } if (o.twirl > 0) { o.twirl = Math.max(0, o.twirl - gdt); const q = 1 - o.twirl / .95; o.body.rotation.y = o.face + (o.twirl ? q * q * (3 - 2 * q) * Math.PI * 2 : 0); } let turn = o.spin > 0 || o.twirl > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null ? 0 : a, o.side); if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; } if (o.twirl > 0 && o.J.bl) { const w = Math.sin((1 - o.twirl / .95) * Math.PI) * .5; o.J.bl.rotation.z -= w; o.J.br.rotation.z += w; }
+      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } if (o.twirl > 0) { o.twirl = Math.max(0, o.twirl - gdt); const q = 1 - o.twirl / .95; o.body.rotation.y = o.face + (o.twirl ? q * q * (3 - 2 * q) * Math.PI * 2 : 0); } let turn = o.spin > 0 || o.twirl > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null || o.ev != null ? 0 : a, o.side); if (o.ev != null) { o.ev += gdt; if (!ult28(o.J, o.ev)) o.ev = null; } if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; } if (o.twirl > 0 && o.J.bl) { const w = Math.sin((1 - o.twirl / .95) * Math.PI) * .5; o.J.bl.rotation.z -= w; o.J.br.rotation.z += w; }
     }
     const live = new Set();
     for (const e of this.sim.enemies) {
