@@ -31,6 +31,10 @@ export const NHIP18 = { kinh: .25, nhan: .8, tia: 1.4, no: 2.2, tan: 2.5, het: 3
 export const NHIP5 = { khep: .1, la: .35, cay: .8, re: 1.65, troi: 2.5, hoa: 2.74, tan: 2.95, het: 3.5 };
 // Vạn Vật Tiêu Tán (10): vòng ma pháp hiện, sương bùng ra, đợt sát thương đầu, khoảng cách và số đợt, sương co lại thành xoáy, về thế
 export const NHIP10 = { vong: .25, bung: .45, dau: .9, gian: .62, n: 5, co: 3.45, het: 4.1 };
+// Tinh Linh Bộc Phá (17): hạt sáng hiện trước ngực, đẩy tay phóng cầu, nổ (lúc này mới gây sát thương), về thế
+export const NHIP17 = { tu: .2, phong: .95, no: 1.2, het: 1.8 };
+// Vĩnh Dạ Miên Ca (15): vòng trăng hiện trên đầu, sao quanh người, mở tay phóng sóng, thời gian sóng lan tới mép, về thế
+export const NHIP15 = { trang: .12, sao: .25, song: .7, lan: .45, het: 1.5 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -79,8 +83,10 @@ export const ULT = {
           s.after(N.vong, () => { const l = s.alive(); for (const e of l) { e.slow = Math.max(e.slow, boss(e) ? .17 : .35); e.slowT = Math.max(e.slowT, N.cham); } s.emit('niuChan', { u, ai: l.map(e => e.uid), T: N.cham }); }); } },
   14: { name: 'Nghìn Cú Đấm', cd: 35, m: 1.5, tint: '#6b1010', desc: 'Tung 25 cú đấm trong 1,5 giây vào quái đất, mỗi cú gấp 1,5 sát thương.',
         run: (s, u, D, all, c) => { for (let i = 0; i < 25; i++) s.after(.15 + i * .055, () => { const t = c.dead ? s.alive().filter(e => !e.k.fly && Math.hypot(e.x - c.x, e.z - c.z) < 10)[0] : c; if (t) s.hit(t, D * 1.5, u); }); } },
-  15: { name: 'Giấc Ngủ Ngàn Thu', cd: 45, tint: '#22356e', desc: 'Ru ngủ cả vùng rộng trong 5 giây (trùm 2,5 giây).', run: (s, u, D, all, c) => near(all, c, 16).forEach(e => stun(e, 5)) },
-  17: { name: 'Phân Thân Tí Hon', cd: 35, m: 2.5, tint: '#6e1c1c', desc: 'Gọi 15 phân thân lao vào quái bất kỳ, mỗi con gấp 2,5 sát thương.', run: (s, u, D) => { for (let i = 0; i < 15; i++) s.after(.35 + i * .07, () => { const l = s.alive(); if (l.length) s.hit(l[Math.floor(s.rng() * l.length)], D * 2.5, u); }); } },
+  15: { name: 'Vĩnh Dạ Miên Ca', cd: 45, tint: '#6a58a8', local: true, tam: 1, desc: 'Tỏa làn sóng ru ngủ trong tầm đánh: mọi quái trúng sóng ngủ gục 3 giây (trùm 1,5 giây), cả quái bay. Không gây sát thương, không tác dụng lên quái đang miễn nhiễm khống chế.',
+        run: (s, u) => { const N = NHIP15, R = u.s.range, da = new Set(); u.t = Math.max(u.t || 0, N.het + .1); for (let i = 1; i <= 6; i++) s.after(N.song + i / 6 * N.lan, () => { const r = R * (1 - (1 - i / 6) ** 1.6), l = near(s.alive(), u, r).filter(e => !da.has(e)); l.forEach(e => da.add(e)); const ai = l.filter(e => !(e.immune > 0)); ai.forEach(e => stun(e, 3)); if (ai.length) s.emit('ngu', { u, ai: ai.map(e => [e.uid, boss(e) ? 1.5 : 3]) }); }); } },
+  17: { name: 'Tinh Linh Bộc Phá', cd: 35, m: 100 / 18, tint: '#5f9a34', desc: 'Dồn bụi tiên thành quả cầu ánh sáng rồi phóng vào con quái nhiều máu nhất, nổ hình ngôi sao: gấp 5,6 sát thương lên đúng 1 mục tiêu, trúng cả quái bay.',
+        run: (s, u, D, all, c) => { const N = NHIP17; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.no, () => { const t = c.dead ? s.alive().sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0] : c; if (t) s.hit(t, D * 100 / 18, u); }); } },
   18: { name: 'Vạn Tượng Kính Giới', cd: 40, m: 6, tint: '#0c4a38', don: NHIP18.no, desc: 'Gọi các gương phản chiếu chính mình cùng phóng tia sáng, hội tụ thành vụ nổ pha lê: gấp 6 sát thương lên mọi quái trên bản đồ, cả quái bay, một lần duy nhất.',
         run: (s, u, D) => { const N = NHIP18; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.no, () => s.alive().forEach(e => s.hit(e, D * 6, u))); } },
   20: { name: 'Vạn Điệp Quy Tông', cd: 45, m: 1.5, tint: '#4a0f5c', desc: 'Đàn bướm bay tới mọi quái, mỗi giây gấp 1,5 sát thương trong 6 giây.', run: (s, u, D, all) => all.forEach(e => e.dots.set('ult20', { dps: D * 1.5, t: 6, u })) },

@@ -14,7 +14,9 @@ export const ANH = {
   10: 'assets/ava/10.webp',
   11: 'assets/ava/11.webp',
   13: 'assets/ava/13.webp',
+  15: 'assets/ava/15.webp',
   16: 'assets/ava/16.webp',
+  17: 'assets/ava/17.webp',
   18: 'assets/ava/18.webp',
   21: 'assets/ava/21.webp',
   22: 'assets/ava/22.webp',
@@ -26,3 +28,9 @@ export const ANH = {
 };
 // Độ rộng bản đồ: Rừng, Ocean, Tiệm bánh. 1 là cỡ gốc, tối đa 1.6
 export const CO_BAN_DO = [1.5, 1, 1];
+
+// Nhân vật đánh trên cao: ở bản đồ có bục đá (Rừng) thì bắt buộc đặt trên bục, không đặt dưới đất. Thêm hoặc bớt số id tùy ý.
+// 1 Phong Linh, 20 Dạ Điệp, 23 Xuyên Thấu, 24 Cung Thủ
+export const BUC_CAO = [1, 20, 23, 24];
+// Đứng trên bục thì tầm đánh nhân với số này
+export const TAM_BUC = 1.2;

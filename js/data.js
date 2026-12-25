@@ -34,9 +34,9 @@ export const UNITS = [
   U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
   U(13,'Đom Đóm','SR','farm','#ffc24a',150,0,1,2,{gold:32},'Thầy đom đóm đội mũ sao, gom ánh đèn thành vàng sau mỗi đợt quái. Tạo hình gốc: @roly_wwc.'),
   U(14,'Võ Đài','R','single','#ff5b4d',90,12,.5,3.8,{air:false},'Ra đòn liên hoàn rất nhanh, tầm gần.'),
-  U(15,'Ru Ngủ','R','single','#8fc3ff',120,10,1.8,5.4,{stun:.6,stunT:1.2},'60% cơ hội ru quái ngủ.'),
+  U(15,'Mộng Linh','R','single','#c3a4f0',120,15,1.8,8,{wind:.4},'Mộng Quang: phóng quả cầu giấc ngủ vào 1 mục tiêu, trúng cả quái bay.'),
   U(16,'Huyền Âm Nhạc Sư','SR','support','#8cc4f4',230,0,1,5,{haste:.18,skill:'Khúc Nhạc Tăng Tốc'},'Tiểu thư nhạc sư gảy đàn tranh pha lê, tăng 18% tốc độ đánh cho đồng đội trong tầm.'),
-  U(17,'Tí Hon','R','single','#ff6a5e',70,8,.7,5,{},'Rẻ, đánh nhanh, hợp mở đầu trận.'),
+  U(17,'Tí Hon','R','single','#9be05a',70,18,1.5,8,{wind:.35},'Tiên Quang: phóng viên đạn bụi tiên bay nhanh vào 1 mục tiêu, trúng cả quái bay.'),
   U(18,'Lưu Ly','SR','chain','#4fc79a',170,30,1.6,8,{n:3,phan:.6,wind:.35,kieu:'Phản xạ'},'Kính Quang Phản Xạ: bắn đạn ngọc vào 1 con, tia sáng bật sang tối đa 2 con gần đó với 60% sát thương.'),
   U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
   U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
@@ -60,5 +60,6 @@ export const UNITS = [
 for (const u of UNITS) { u.range = +(u.range * RANGE_SCALE).toFixed(1); if (u.r) u.r *= RANGE_SCALE; if (u.push) u.push *= RANGE_SCALE; }
 export const byId = Object.fromEntries(UNITS.map(u => [u.id, u]));
 export const STARTERS = [17, 24, 4];
-import { TEN } from './tuy-chinh.js';
+import { TEN, BUC_CAO } from './tuy-chinh.js';
+for (const u of UNITS) u.cao = BUC_CAO.includes(u.id);   // phải đứng trên bục đá ở map Rừng
 for (const u of UNITS) if (TEN[u.id]) u.name = TEN[u.id];

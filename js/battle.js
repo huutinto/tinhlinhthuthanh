@@ -5,7 +5,7 @@ import { byId } from './data.js';
 import { sfx } from './sound.js';
 import { buildWorld, height, lam, BOX } from './world.js';
 import { Player } from './player.js';
-import { ANH } from './tuy-chinh.js';
+import { ANH, TAM_BUC } from './tuy-chinh.js';
 import { COLORS } from './net.js';
 import { Vfx } from './vfx.js';
 import { ULT } from './ult.js';
@@ -22,6 +22,8 @@ import { NhipNhanh, vetNhanh } from './vfx-huyen-am.js';
 import { ult13 } from './vfx-den.js';
 import { ult1 } from './vfx-gio.js';
 import { ult5 } from './co-moc.js';
+import { ult15 } from './ru-ngu.js';
+import { ult17 } from './ti-hon.js';
 import { ult10 } from './suong-mu.js';
 import { vetAnMon, nhipAnMon } from './vfx-bien-suong.js';
 import { song5 } from './vfx-co-moc.js';
@@ -63,7 +65,7 @@ export class View {
     m.castShadow = m.receiveShadow = true; parent.add(m); return m;
   }
   addUnit(u) {
-    const g = new THREE.Group(); g.position.set(u.x, 0, u.z);
+    const g = new THREE.Group(); g.position.set(u.x, u.y0 = this.sim.cao(u.x, u.z), u.z);
     const { root: body, J } = makeFigure(u.id); body.traverse(m => { m.userData.u = u; });
     // đứng yên, mặt quay về đoạn đường gần nhất
     let near = 1e9, face = 0; for (let d = 0; d < this.sim.path.len; d += 1) { const p = this.sim.path.at(d), q = Math.hypot(p.x - u.x, p.z - u.z); if (q < near) { near = q; face = Math.atan2(p.x - u.x, p.z - u.z); } }
@@ -76,16 +78,16 @@ export class View {
     this.ev.set(e.uid, o);
   }
   burst(x, y, z, color, n, pow) { this.vfx.burst(new THREE.Vector3(x, y, z), color, n, pow); }
-  caoCua(u) { const o = this.uv.get(u.uid); if (!o.cao) { o.J.head.updateWorldMatrix(true, true); o.cao = Math.min(6.5, new THREE.Box3().setFromObject(o.J.head, true).max.y); } return o.cao; }
+  caoCua(u) { const o = this.uv.get(u.uid); if (!o.cao) { o.J.head.updateWorldMatrix(true, true); o.cao = Math.min(6.5, new THREE.Box3().setFromObject(o.J.head, true).max.y - (u.y0 || 0)); } return o.cao; }
   // đồng đội biết đánh trong tầm Tiểu Flan, kèm cô có cấp cao nhất phủ tới (f) và chiều cao để đặt hiệu ứng trên đầu
-  dongDoi() { const L = this.sim.units.filter(u => u.d.tiec && u.s).sort((a, b) => b.level - a.level); return this.sim.units.filter(u => u.d.dmg && this.uv.has(u.uid)).map(u => { const f = L.find(q => Math.hypot(q.x - u.x, q.z - u.z) <= q.s.range); if (!f) return null; const o = this.uv.get(u.uid);  return { uid: u.uid, x: u.x, z: u.z, h: this.caoCua(u), f }; }).filter(Boolean); }
+  dongDoi() { const L = this.sim.units.filter(u => u.d.tiec && u.s).sort((a, b) => b.level - a.level); return this.sim.units.filter(u => u.d.dmg && this.uv.has(u.uid)).map(u => { const f = L.find(q => Math.hypot(q.x - u.x, q.z - u.z) <= q.s.range); if (!f) return null; const o = this.uv.get(u.uid);  return { uid: u.uid, x: u.x, z: u.z, y: u.y0 || 0, h: this.caoCua(u), f }; }).filter(Boolean); }
   moTiec() {                        // Tiệc Ngọt Sức Mạnh: mỗi Tiểu Flan cổ vũ và buff trong tầm của mình
     const all = this.dongDoi(); for (const u of this.sim.units.filter(u => u.d.tiec && this.uv.has(u.uid))) { const q = this.uv.get(u.uid), ban = all.filter(b => b.f === u); q.tn = 0; q.atk = 9; tiecNgot(this.vfx, u, ban);
-    const say = `+${Math.round((u.s?.buff || 0) * 100)}% ST`; for (const b of ban) { const t = TIEC.song + Math.hypot(b.x - u.x, b.z - u.z) / TIEC.lan + .6; this.uv.get(b.uid).mat = this.time + t; this.vfx.wait(t, () => this.pop(b.x, b.h + 1.6, b.z, say, '#ffd75e', 1)); } }
+    const say = `+${Math.round((u.s?.buff || 0) * 100)}% ST`; for (const b of ban) { const t = TIEC.song + Math.hypot(b.x - u.x, b.z - u.z) / TIEC.lan + .6; this.uv.get(b.uid).mat = this.time + t; this.vfx.wait(t, () => this.pop(b.x, b.h + 1.6 + b.y, b.z, say, '#ffd75e', 1)); } }
   }
   attackFx({ u, to }) {
     const o = this.uv.get(u.uid); if (!o) return; o.atk = 0;
-    const V = (p, y) => new THREE.Vector3(p.x, y ?? (p.fly ? 4.6 : 1.2), p.z), from = V(u, u.id === 1 ? 3.3 : 2.2), c = u.d.color, first = V(to[0]);
+    const V = (p, y) => new THREE.Vector3(p.x, y ?? (p.fly ? 4.6 : 1.2), p.z), from = V(u, (u.id === 1 ? 3.3 : 2.2) + (u.y0 || 0)), c = u.d.color, first = V(to[0]);
     o.face = Math.atan2(first.x - u.x, first.z - u.z); o.side *= -1; u.ben = o.side; u.trung = to[0].trung; o.J.xa = Math.hypot(first.x - u.x, first.z - u.z) / o.body.scale.x;
     this.vfx.cast(u, from, to.map(t => Object.assign(V(t), { uid: t.uid })), this.cam.position); if (this.matOng.k > .5 && this.matOng.ban?.some(b => b.uid === u.uid)) this.vfx.wait((u.d.wind || 0) * .6, () => vetMat(this.vfx, from, first)); if (this.nhip.co.get(u.uid)?.k > .5) this.vfx.wait((u.d.wind || 0) * .6, () => vetNhanh(this.vfx, this.nhip, o, first));
     if (!this.demo) sfx(u.d.kind);
@@ -94,8 +96,8 @@ export class View {
   events() {
     this.hooks.out?.(this.sim.events);
     for (const v of this.sim.events) switch (v.type) {
-      case 'place': if (!this.uv.has(v.u.uid)) this.addUnit(v.u); this.burst(v.u.x, .6, v.u.z, v.u.d.color, 10); if (v.u.d.tiec && this.sim.active) this.moTiec(); sfx('place'); this.hooks.change(); break;
-      case 'upgrade': { const o = this.uv.get(v.u.uid); if (o) o.pop = .3; } this.burst(v.u.x, 1, v.u.z, '#ffd75e', 14, 4); sfx('up'); this.hooks.change(); break;
+      case 'place': if (!this.uv.has(v.u.uid)) this.addUnit(v.u); this.burst(v.u.x, .6 + (v.u.y0 || 0), v.u.z, v.u.d.color, 10); if (v.u.d.tiec && this.sim.active) this.moTiec(); sfx('place'); this.hooks.change(); break;
+      case 'upgrade': { const o = this.uv.get(v.u.uid); if (o) o.pop = .3; } this.burst(v.u.x, 1 + (v.u.y0 || 0), v.u.z, '#ffd75e', 14, 4); sfx('up'); this.hooks.change(); break;
       case 'sell': { const o = this.uv.get(v.u.uid); if (o) this.scene.remove(o.g); this.uv.delete(v.u.uid); if (this.selected?.uid === v.u.uid) this.selected = null; sfx('coin'); this.hooks.change(); break; }
       case 'spawn': if (!this.ev.has(v.e.uid)) this.addEnemy(v.e); if (v.e.k.boss) { this.hooks.toast(`Trùm xuất hiện: ${v.e.k.name}!`); sfx('boss'); } break;
       case 'hit': if (v.dmg >= 1) this.pop(v.e.x, (v.e.k.fly ? 5.6 : 2.4) * Math.max(1, v.e.k.size * .8), v.e.z, short(v.dmg), '#fff'); break;
@@ -105,11 +107,11 @@ export class View {
       case 'crit': this.pop(v.e.x, 4, v.e.z, 'Chí mạng', '#ffd75e', 1); break;
       case 'exec': this.pop(v.e.x, 3.6, v.e.z, 'Xóa', '#e0a5ff', 1); break;
       case 'attack': this.attackFx(v); break;
-      case 'bolt': this.vfx.thunder(v); break; case 'cotDa': this.vfx.cotDa(v); break; case 'phongLuan': this.vfx.phongLuan(v); break; case 'cuon': { const o = this.ev.get(v.uid); if (o) o.cuon = .8; break; } case 'niuChan': for (const i of v.ai) { const o = this.ev.get(i); if (o) o.vang = this.time + v.T; } this.vfx.niuChan(v); break; case 'phanXa': this.vfx.phanXa(v); break; case 'acMong': this.vfx.giamCam(v); break; case 'xung': this.vfx.xung(v); break;
+      case 'bolt': this.vfx.thunder(v); break; case 'cotDa': this.vfx.cotDa(v); break; case 'phongLuan': this.vfx.phongLuan(v); break; case 'cuon': { const o = this.ev.get(v.uid); if (o) o.cuon = .8; break; } case 'niuChan': for (const i of v.ai) { const o = this.ev.get(i); if (o) o.vang = this.time + v.T; } this.vfx.niuChan(v); break; case 'phanXa': this.vfx.phanXa(v); break; case 'ngu': for (const [i, l] of v.ai) { const o = this.ev.get(i); if (o) o.ngu = this.time + l; } this.vfx.nguGat(v); break; case 'acMong': this.vfx.giamCam(v); break; case 'xung': this.vfx.xung(v); break;
       case 'gold': this.pop(v.u.x, 5.5, v.u.z, `+${v.gold} vàng`, '#ffd75e', 1); if (!this.demo) sfx('coin'); this.hooks.change(); break;
       case 'ult': {
-        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 13) { o.pq = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 10) { o.tt = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 5) { o.vm = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 18) { o.kg = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 29) { o.am = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 1) { o.td = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 4) { o.mv = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 9) { o.nt = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 11) { o.bl = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 22) { o.gd = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 33) { o.sx = { t: 0, c: { x: v.at.x, z: v.at.z } }; o.atk = 9; o.pop = 0; } if (v.u.id === 28) { o.ev = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: v.u.id === 29 ? 3 : v.u.id === 18 ? 2.6 : v.u.id === 5 ? 2.7 : [1, 2, 4, 9, 10, 13, 11, 22, 24, 28, 33, 34].includes(v.u.id) ? 1.1 : 2.2 };
-        this.vfx.ult(v.u.id, { u: v.u, a: new THREE.Vector3(v.u.x, 2.4, v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: v.U.tam ? v.u.s.range * v.U.tam : D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
+        const o = this.uv.get(v.u.uid), D = this.demo; if (o) { o.atk = 0; o.pop = .5; if (v.u.id === 13) { o.pq = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 15) { o.mc = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 17) { o.tb = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 10) { o.tt = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 5) { o.vm = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 18) { o.kg = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 29) { o.am = 0; o.atk = 9; o.pop = 0; if (v.at.x !== v.u.x || v.at.z !== v.u.z) o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 1) { o.td = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 4) { o.mv = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 9) { o.nt = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 11) { o.bl = 0; o.atk = 9; o.pop = 0; o.face = Math.atan2(v.at.x - v.u.x, v.at.z - v.u.z); } if (v.u.id === 22) { o.gd = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 33) { o.sx = { t: 0, c: { x: v.at.x, z: v.at.z } }; o.atk = 9; o.pop = 0; } if (v.u.id === 28) { o.ev = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 24) { o.ct = 0; o.atk = 9; o.pop = 0; } if (v.u.id === 2) { const dx = v.u.x - v.at.x, dz = v.u.z - v.at.z, l = Math.hypot(dx, dz) || 1; o.ta = { t: 0, x: -dx + dx / l * 1.5, z: -dz + dz / l * 1.5 }; o.atk = 9; o.pop = 0; } if (v.u.id === 34) { o.dc = 0; o.atk = 9; o.pop = 0; } } this.tint = { c: v.U.tint, t: 0, T: v.u.id === 29 ? 3 : v.u.id === 18 ? 2.6 : v.u.id === 5 ? 2.7 : [1, 2, 4, 9, 10, 13, 15, 17, 11, 22, 24, 28, 33, 34].includes(v.u.id) ? 1.1 : 2.2 };
+        this.vfx.ult(v.u.id, { u: v.u, a: new THREE.Vector3(v.u.x, 2.4 + (v.u.y0 || 0), v.u.z), c: new THREE.Vector3(v.at.x, 0, v.at.z), foes: v.foes, allies: v.allies, uid: v.uid, W: D ? 18 : HALF_W, H: D ? 9 : 26, R: v.U.tam ? v.u.s.range * v.U.tam : D ? 13 : v.u.s.range * 2, dome: D ? 14 : 44 }, this.cam.position);
         if (!D) sfx('ult'); this.hooks.ult?.(v.u, v.U); break;
       }
       case 'kill': this.burst(v.e.x, v.e.k.fly ? 4.6 : 1.2, v.e.z, v.e.k.color, v.e.k.boss ? 40 : 7, v.e.k.boss ? 7 : 3); if (!this.demo) this.pop(v.e.x, 2, v.e.z, '+' + v.gold, '#ffd75e'); if (!this.demo) sfx('kill'); this.hooks.change(); break;
@@ -136,7 +138,7 @@ export class View {
     if (this.uv.size > this.sim.units.length) { const has = new Set(this.sim.units.map(u => u.uid)); for (const [id, o] of this.uv) if (!has.has(id)) { this.scene.remove(o.g); this.uv.delete(id); if (this.selected === o.u) { this.selected = null; this.hooks.change(); } } }
     for (const o of this.uv.values()) {
       o.atk += gdt; o.pop = Math.max(0, o.pop - dt); const a = o.atk < .34 ? Math.sin(o.atk / .34 * Math.PI) : 0, k = 1 + (o.u.level - 1) * .05 + o.pop;
-      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } let turn = o.spin > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); o.J.at = o.atk; pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null || o.ev != null || o.sx || o.gd != null || o.bl != null || o.nt != null || o.mv != null || o.td != null || o.pq != null || o.tn != null || o.am != null || o.kg != null || o.vm != null || o.tt != null ? 0 : a, o.side); if (o.tt != null) { o.tt += gdt; if (!ult10(o.J, o.tt)) o.tt = null; } if (o.vm != null) { o.vm += gdt; if (!ult5(o.J, o.vm)) o.vm = null; else song5(o.J, this.time); } if (o.kg != null) { o.kg += gdt; if (!ult18(o.J, o.kg)) o.kg = null; else song18(o.J, this.time); } if (o.am != null) { o.am += gdt; if (!ult29(o.J, o.am)) o.am = null; } if (o.tn != null) { o.tn += gdt; if (!tiec21(o.J, o.tn)) o.tn = null; } if (o.pq != null) { o.pq += gdt; if (!ult13(o.J, o.pq)) o.pq = null; } if (o.td != null) { o.td += gdt; if (!ult1(o.J, o.td)) o.td = null; } if (o.mv != null) { o.mv += gdt; if (!ult4(o.J, o.mv)) o.mv = null; } if (o.nt != null) { o.nt += gdt; if (!ult9(o.J, o.nt)) o.nt = null; } if (o.bl != null) { o.bl += gdt; if (!ult11(o.J, o.bl)) o.bl = null; } if (o.gd != null) { o.gd += gdt; if (!ult22(o.J, o.gd)) o.gd = null; } if (o.sx) { o.sx.t += gdt; if (!ult33(o.J, o.sx.t, o.body.rotation.y, o.body.scale.x, o.u, o.sx.c)) o.sx = null; } if (o.ev != null) { o.ev += gdt; if (!ult28(o.J, o.ev)) o.ev = null; } if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; }
+      if (o.spin > 0) { o.spin -= gdt; o.body.rotation.y += gdt * 13 * Math.min(1, o.spin * 2); } let turn = o.spin > 0 ? 0 : o.face - o.body.rotation.y; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); o.body.rotation.y += turn * Math.min(1, gdt * 14); const fs = o.fs ||= o.body.scale.x; o.body.scale.setScalar(fs * k); o.J.at = o.atk; pose(o.J, o.u.id, this.time, o.dc != null || o.ta || o.ct != null || o.ev != null || o.sx || o.gd != null || o.bl != null || o.nt != null || o.mv != null || o.td != null || o.pq != null || o.tn != null || o.am != null || o.kg != null || o.vm != null || o.tt != null || o.tb != null || o.mc != null ? 0 : a, o.side); if (o.mc != null) { o.mc += gdt; if (!ult15(o.J, o.mc)) o.mc = null; } if (o.tb != null) { o.tb += gdt; if (!ult17(o.J, o.tb)) o.tb = null; } if (o.tt != null) { o.tt += gdt; if (!ult10(o.J, o.tt)) o.tt = null; } if (o.vm != null) { o.vm += gdt; if (!ult5(o.J, o.vm)) o.vm = null; else song5(o.J, this.time); } if (o.kg != null) { o.kg += gdt; if (!ult18(o.J, o.kg)) o.kg = null; else song18(o.J, this.time); } if (o.am != null) { o.am += gdt; if (!ult29(o.J, o.am)) o.am = null; } if (o.tn != null) { o.tn += gdt; if (!tiec21(o.J, o.tn)) o.tn = null; } if (o.pq != null) { o.pq += gdt; if (!ult13(o.J, o.pq)) o.pq = null; } if (o.td != null) { o.td += gdt; if (!ult1(o.J, o.td)) o.td = null; } if (o.mv != null) { o.mv += gdt; if (!ult4(o.J, o.mv)) o.mv = null; } if (o.nt != null) { o.nt += gdt; if (!ult9(o.J, o.nt)) o.nt = null; } if (o.bl != null) { o.bl += gdt; if (!ult11(o.J, o.bl)) o.bl = null; } if (o.gd != null) { o.gd += gdt; if (!ult22(o.J, o.gd)) o.gd = null; } if (o.sx) { o.sx.t += gdt; if (!ult33(o.J, o.sx.t, o.body.rotation.y, o.body.scale.x, o.u, o.sx.c)) o.sx = null; } if (o.ev != null) { o.ev += gdt; if (!ult28(o.J, o.ev)) o.ev = null; } if (o.ct != null) { o.ct += gdt; if (!ult24(o.J, o.ct)) o.ct = null; } if (o.ta) { o.ta.t += gdt; if (!ult2(o.J, o.ta.t, o.body.position, o.ta.x, o.ta.z)) o.ta = null; } if (o.dc != null) { o.dc += gdt; if (!ult34(o.J, o.dc)) o.dc = null; }
     }
     const live = new Set();
     for (const e of this.sim.enemies) {
@@ -148,7 +150,7 @@ export class View {
     }
     for (const e of this.sim.enemies) {   // choáng: sao xoay, chậm: băng dưới chân, độc: bong bóng xanh
       const o = this.ev.get(e.uid); if (!o) continue; const s = o.s ||= this.status(o.g), y = 1.45, t = this.time;
-      s.stun.visible = e.stunT > 0; s.ice.visible = e.slow > 0 && e.slowT > 0 && !(o.vang > t); if (s.stun.visible) { s.stun.position.y = y; s.stun.rotation.y = t * 6; }
+      const ngu = e.stunT > 0 && o.ngu > t; o.gat = (o.gat || 0) + ((ngu ? 1 : 0) - (o.gat || 0)) * Math.min(1, gdt * 6); if (o.gat > .01 && !(o.cuon > 0)) { o.g.rotation.z = o.gat * (.2 + .04 * Math.sin(t * 2.4 + e.uid)); if (e.k.fly) o.g.position.y -= o.gat * .5; } else if (o.gat) { o.gat = 0; o.g.rotation.z = 0; } s.stun.visible = e.stunT > 0 && !ngu; s.ice.visible = e.slow > 0 && e.slowT > 0 && !(o.vang > t); if (s.stun.visible) { s.stun.position.y = y; s.stun.rotation.y = t * 6; }
       const mon = e.dots.has('anMon'); if (mon || o.nut) vetAnMon(o, mon, gdt); if (e.dots.size > +mon && (o.dt = (o.dt || 0) - gdt) <= 0) { o.dt = .3; const p = o.g.position; this.vfx.rise({ x: p.x, z: p.z }, .8, '#9be86a', { n: 1, geo: 'ball', s: .2, h: e.k.fly ? 5.5 : 3, T: .8 }); }
     }
     for (const [id, o] of this.ev) if (!live.has(id)) { this.scene.remove(o.g); this.ev.delete(id); }
@@ -156,7 +158,7 @@ export class View {
     const flan = this.sim.units.some(u => u.d.tiec), an = flan && (this.sim.active || this.demo); if (flan && this.demo && (this.keTiec = (this.keTiec ?? .4) - gdt) <= 0) { this.keTiec = 6; this.moTiec(); } if (!flan) this.keTiec = undefined;
     this.matOng.update(an ? this.dongDoi().filter(b => (this.uv.get(b.uid).mat ?? 0) <= this.time) : [], this.cam.position, gdt);
     // Huyền Âm Nhạc Sư: mọi hiệu ứng quanh đồng đội trong tầm, dải sáng nối về cô có cấp cao nhất phủ tới
-    const dan = this.sim.active || this.demo ? this.sim.units.filter(u => u.id === 16 && u.s && this.uv.has(u.uid)).sort((a, b) => b.level - a.level) : [], nhanh = []; if (dan.length) for (const u of this.sim.units) { const v = u.d.dmg && this.uv.get(u.uid), q = v && dan.find(q => Math.hypot(q.x - u.x, q.z - u.z) <= q.s.range); if (q) nhanh.push({ uid: u.uid, ...(({ x, z }) => ({ x, z }))(v.J.body.getWorldPosition(new THREE.Vector3())), h: this.caoCua(u), v, den: this.uv.get(q.uid).J.dan.getWorldPosition(new THREE.Vector3()) }); }
+    const dan = this.sim.active || this.demo ? this.sim.units.filter(u => u.id === 16 && u.s && this.uv.has(u.uid)).sort((a, b) => b.level - a.level) : [], nhanh = []; if (dan.length) for (const u of this.sim.units) { const v = u.d.dmg && this.uv.get(u.uid), q = v && dan.find(q => Math.hypot(q.x - u.x, q.z - u.z) <= q.s.range); if (q) nhanh.push({ uid: u.uid, ...(({ x, z }) => ({ x, z }))(v.J.body.getWorldPosition(new THREE.Vector3())), h: this.caoCua(u), y: u.y0 || 0, v, den: this.uv.get(q.uid).J.dan.getWorldPosition(new THREE.Vector3()) }); }
     this.nhip.update(nhanh, gdt);
     for (const u of this.sim.units) if (u.d.tiec) continue; else if (u.d.kind === 'support' || u.d.kind === 'farm' && this.demo) {
       if ((u.aura = (u.aura ?? .3) - gdt) > 0) continue; u.aura = 2.6; const o = this.uv.get(u.uid); if (o) o.atk = 0;
@@ -197,13 +199,14 @@ export class Battle extends View {
     this.yaw = Math.PI / 2; this.pitch = .42; this.dist = this.wantDist = 17; this.focus = new THREE.Vector3(); this.overview = false;
     this.world = buildWorld(this.scene, this.sim); this.player = new Player(this.scene, this.world.start, this.world.solids, this.world.blocks, COLORS[shirt]); this.player.pos.x -= shirt * 2.6; this.focus.copy(this.player.pos);
     const over = (geo, op) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: op, depthWrite: false })); m.visible = false; m.renderOrder = 2; this.scene.add(m); return m; };
+    this.buc = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#c8ff6a', transparent: true, opacity: .35, depthWrite: false }), Math.max(1, this.sim.hills.length)); { const d = new THREE.Object3D(); this.sim.hills.forEach((h, i) => { d.position.set(h.x, h.h + .3, h.z); d.scale.set(h.w - 1.4, 1, h.d - 1.4); d.updateMatrix(); this.buc.setMatrixAt(i, d.matrix); }); this.buc.count = this.sim.hills.length; this.buc.frustumCulled = false; this.buc.visible = false; this.scene.add(this.buc); }   // chỗ sáng cho biết đặt được ở đâu
     this.rangeDisc = over(G.disc, .18); this.rangeRing = over(G.ring, .9);
     this.ghostMat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: .7, flatShading: true }); this.ghost = new THREE.Group(); this.scene.add(this.ghost);
     this.resize(); this.bind(); this.camera(0);
     this.alive = true; this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
   }
   // bạn chơi khác trong phòng
-  friend(pid, name, color) { let f = this.friends.get(pid); if (!f) this.friends.set(pid, f = { p: new Player(this.scene, this.world.start, [], [], COLORS[color]) }); f.name = name; f.color = COLORS[color]; f.p.g.visible = true; return f; }
+  friend(pid, name, color) { let f = this.friends.get(pid); if (!f) this.friends.set(pid, f = { p: new Player(this.scene, this.world.start, [], this.world.blocks, COLORS[color]) }); f.name = name; f.color = COLORS[color]; f.p.g.visible = true; return f; }
   unfriend(pid) { const f = this.friends.get(pid); if (f) { this.scene.remove(f.p.g); this.friends.delete(pid); } }
   where() { const p = this.player, r = v => Math.round(v * 100) / 100; return [r(p.pos.x), r(p.pos.y), r(p.pos.z), r(p.face), r(p.move)]; }
   // chủ phòng chuyển sang tab khác thì trận vẫn phải chạy cho bạn bè
@@ -239,7 +242,7 @@ export class Battle extends View {
   zoom(f) { this.wantDist = clamp(this.wantDist * f, this.overview ? 35 : 6, this.overview ? 170 : 60); }
   bind() {
     const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v = new THREE.Vector2(), out = new THREE.Vector3(), cv = this.canvas;
-    this.aim = ([x, y]) => { const b = cv.getBoundingClientRect(); v.set((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2); ray.setFromCamera(v, this.cam); return ray.ray.intersectPlane(plane, out) && out.clone(); };
+    this.aim = ([x, y]) => { const b = cv.getBoundingClientRect(); v.set((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2); ray.setFromCamera(v, this.cam); let gan = null, dg = 1e9; const O = ray.ray.origin, D = ray.ray.direction; if (D.y < 0) for (const h of this.sim.hills) { const t = (h.h - O.y) / D.y; if (t > 0 && t < dg) { const x = O.x + D.x * t, z = O.z + D.z * t; if (Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) { dg = t; gan = new THREE.Vector3(x, h.h, z); } } } return gan || ray.ray.intersectPlane(plane, out) && out.clone(); };
     const pts = new Map(); let moved = 0, multi = false, gap = 0; this.ac = new AbortController(); const o = { signal: this.ac.signal };
     cv.addEventListener('contextmenu', e => e.preventDefault(), o);
     cv.addEventListener('pointerdown', e => {
@@ -283,7 +286,7 @@ export class Battle extends View {
     if (K.has('KeyQ')) this.yaw += dt * 2; if (K.has('KeyE')) this.yaw -= dt * 2;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw); this.player.update(dt, x * c + y * s, -x * s + y * c, on('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > .92);
   }
-  setPlacing(id) { this.placing = id; this.mouse = matchMedia('(hover:hover)').matches ? this.mouse : null; if (id) { this.selected = null; this.ghost.clear(); this.ghost.add(makeFigure(id, this.ghostMat).root); } this.hooks.change(); }
+  setPlacing(id) { this.placing = id; if (id && byId[id].cao && this.sim.hills.length) this.hooks.toast(`${byId[id].name} đánh trên cao: đặt lên bục đá đang sáng`); this.mouse = matchMedia('(hover:hover)').matches ? this.mouse : null; if (id) { this.selected = null; this.ghost.clear(); this.ghost.add(makeFigure(id, this.ghostMat).root); } this.hooks.change(); }
   select(u) { this.selected = u; this.hooks.change(); }
   frame(dt) {
     const gdt = this.paused ? 0 : dt * this.speed, S = 1 / 30; this.acc += gdt; this.time += gdt;
@@ -296,9 +299,10 @@ export class Battle extends View {
   markers() {
     let x, z, r, col = '#ffffff'; const hover = this.placing && this.mouse && this.aim(this.mouse);
     if (hover) {
-      x = snap(hover.x); z = snap(hover.z); r = byId[this.placing].range; const bad = this.sim.placeError(this.placing, x, z); col = bad ? '#ff4d5e' : '#7dffb0';
-      this.ghost.position.set(x, 0, z); this.ghost.rotation.y = this.yaw; this.ghostMat.color.set(bad ? '#ff9aa5' : '#fff');
+      x = snap(hover.x); z = snap(hover.z); r = byId[this.placing].range * (byId[this.placing].cao && this.sim.cao(x, z) ? TAM_BUC : 1); const bad = this.sim.placeError(this.placing, x, z); col = bad ? '#ff4d5e' : '#7dffb0';
+      this.ghost.position.set(x, this.sim.cao(x, z), z); this.ghost.rotation.y = this.yaw; this.ghostMat.color.set(bad ? '#ff9aa5' : '#fff');
     } else if (this.selected) { x = this.selected.x; z = this.selected.z; r = this.selected.s.range; }
+    const bucOn = this.placing && byId[this.placing].cao; this.buc.visible = !!bucOn; if (bucOn) this.buc.material.opacity = .46 + .16 * Math.sin(performance.now() / 230);
     this.ghost.visible = !!hover; this.rangeDisc.visible = this.rangeRing.visible = r > 0;
     if (r) { this.rangeDisc.position.set(x, .2, z); this.rangeRing.position.set(x, .22, z); this.rangeDisc.scale.setScalar(r); this.rangeRing.scale.setScalar(r); this.rangeDisc.material.color.set(col); this.rangeRing.material.color.set(col); }
   }
@@ -327,7 +331,7 @@ export class Demo extends View {
   setUnit(id) {
     const s = this.sim; for (const o of this.uv.values()) this.scene.remove(o.g); for (const o of this.ev.values()) this.scene.remove(o.g); this.uv.clear(); this.ev.clear(); s.units = []; s.enemies = []; s.tasks = []; this.tint = null; s.events = []; this.pops = []; this.vfx.clear();
     const d = byId[id], put = (id, x, z) => { const u = { uid: ++s.uid, id, d: byId[id], x, z, level: 1, t: .5, spent: 0, target: 'near', dealt: 0, o: s.me }; s.units.push(u); this.addUnit(u); return u; };
-    const line = d.kind === 'line', calm = !d.dmg; this.main = put(id, calm ? 0 : line ? -8 : -6, line ? -2.9 : -3.8); this.main.target = 'first'; if (d.kind === 'support') { put(24, -5.2, -4.2); put(17, 5.2, -4.2); } s.refresh(); if (d.dmg) this.main.s.range = Math.min(d.range, line ? 15 : 10.5);
+    const line = d.kind === 'line', calm = !d.dmg; this.main = put(id, calm ? 0 : line ? -8 : -6, line ? -2.9 : -3.8); this.main.target = 'first'; if (d.kind === 'support') { put(24, -5.2, -4.2); put(4, 5.2, -4.2); } s.refresh(); if (d.dmg) this.main.s.range = Math.min(d.range, line ? 15 : 10.5);
     this.n = 0; this.t = 0; for (let i = 0; i < 6; i++) this.foe(9 + i * 3.1);
   }
   ult() {                           // xem trước tuyệt chiêu: tăng máu quái để thấy trọn hiệu ứng

@@ -2,18 +2,19 @@
 import { byId, UP_COST, UP_DMG, MAX_LEVEL, MAX_UNITS, MAX_SAME } from './data.js';
 
 import { ULT } from './ult.js';
+import { TAM_BUC } from './tuy-chinh.js';
 
 export let HALF_W = 46, HALF_H = 32;                 // nửa bề rộng sân, đổi theo từng thế giới
 export const PATH_W = 4, setMap = M => { HALF_W = 46 * M; HALF_H = 32 * M; };
 export function random(seed) { return () => (seed = seed * 16807 % 2147483647) / 2147483647; }
-// Gò đất cao trên bản đồ lớn: không đặt nhân vật lên được
+// Bục đá trên bản đồ lớn: chỗ đặt nhân vật đánh trên cao (BUC_CAO trong js/tuy-chinh.js). cay: cây ở góc sau bục, chừa chỗ đó ra
 export function terraces(path, seed) {
   const rnd = random(seed + 77), out = []; if (HALF_W <= 46) return out;
-  for (let q = 0; q < 700 && out.length < 8; q++) {
-    const w = 9 + rnd() * 9, d = 8 + rnd() * 7, x = (rnd() * 2 - 1) * (HALF_W - w / 2 - 2), z = (rnd() * 2 - 1) * (HALF_H - d / 2 - 2), h = 2.2 + rnd() * 2.6;
-    let free = true; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (path.dist(x + i * w / 2, z + j * d / 2) < 7) free = false;
+  for (let q = 0; q < 2600 && out.length < 9; q++) {
+    const w = 9 + rnd() * 6, d = 8 + rnd() * 4, x = (rnd() * 2 - 1) * (HALF_W - w / 2 - 2), z = (rnd() * 2 - 1) * (HALF_H - d / 2 - 2), h = 1.9 + rnd() * .8, xa = q < 1700 ? 5.2 : 4.4;
+    if (out.length < 6 && path.dist(x, z) > 13.5) continue; let free = true; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (path.dist(x + i * w / 2, z + j * d / 2) < xa) free = false;
     if (out.some(o => Math.abs(o.x - x) < (o.w + w) / 2 + 5 && Math.abs(o.z - z) < (o.d + d) / 2 + 5)) free = false;
-    if (free) out.push({ x, z, w, d, h });
+    if (free) out.push({ x, z, w, d, h, cay: { x: x + w * .5 - 1.6, z: z - d * .5 + 1.6, s: .62 } });
   }
   return out;
 }
@@ -23,7 +24,7 @@ export function obstacles(path, seed, hills = []) {
   const rnd = random(seed), out = [], want = HALF_W > 46 ? 40 : 30;
   for (let i = 0; i < 900 && out.length < want; i++) {
     const x = (rnd() * 2 - 1) * (HALF_W - 2), z = (rnd() * 2 - 1) * (HALF_H - 2);
-    if (path.dist(x, z) > 8.5 && !out.some(o => Math.hypot(o.x - x, o.z - z) < 4) && !hills.some(o => inHill(o, x, z, 2.5))) out.push({ x, z, s: .8 + rnd() * .7, rock: rnd() < .3 });
+    if (path.dist(x, z) > 8.5 && !out.some(o => Math.hypot(o.x - x, o.z - z) < 4) && !hills.some(o => inHill(o, x, z, 4.6))) out.push({ x, z, s: .8 + rnd() * .55, rock: rnd() < .3 });
   }
   return out;
 }
@@ -91,12 +92,17 @@ export class Sim {
     if (this.money < d.cost) return 'Chưa đủ vàng';
     const mine = this.units.filter(u => u.o === this.me); if (mine.length >= this.cap) return `Mỗi người đặt tối đa ${this.cap} nhân vật`;
     if (mine.filter(u => u.id === id).length >= MAX_SAME) return `Mỗi nhân vật đặt tối đa ${MAX_SAME}`;
-    return this.spotError(x, z);
+    return this.spotError(x, z, d);
   }
-  spotError(x, z) {
+  // độ cao mặt bục tại một chỗ, 0 nếu là mặt đất
+  cao(x, z) { return this.hills.find(o => inHill(o, x, z, 0))?.h || 0; }
+  spotError(x, z, d) {
     if (Math.abs(x) > HALF_W - 1 || Math.abs(z) > HALF_H - 1) return 'Ngoài bản đồ';
     if (this.path.dist(x, z) < PATH_W / 2 + 1.2) return 'Không đặt lên đường đi';
-    if (this.hills.some(o => inHill(o, x, z, 1.2))) return 'Vướng gò đất';
+    if (d?.cao && this.hills.length) {
+      const o = this.hills.find(o => inHill(o, x, z, -.9)); if (!o) return `${d.name} phải đặt trên bục đá`;
+      if (Math.hypot(o.cay.x - x, o.cay.z - z) < 1.7) return 'Vướng cây trên bục';
+    } else if (this.hills.some(o => inHill(o, x, z, 1.2))) return 'Bục đá chỉ dành cho nhân vật đánh trên cao';
     if (this.units.some(u => Math.hypot(u.x - x, u.z - z) < 2.6)) return 'Quá gần nhân vật khác';
     if (this.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 2.2)) return 'Vướng cây hoặc đá';
     return null;
@@ -120,7 +126,7 @@ export class Sim {
   stats(u, level = u.level) {
     const d = u.d, up = UP_DMG[level - 1], star = 1 + .12 * (this.P[u.o]?.stars[u.id] || 0), supp = 1 + .3 * (level - 1);
     return {
-      dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)),
+      dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)) * (d.cao && this.cao(u.x, u.z) ? TAM_BUC : 1),
       buff: (d.buff || 0) * (d.even ? level : supp) * star,   // even: mỗi cấp cộng đều một nấc
        haste: (d.haste || 0) * supp * star,
       gold: Math.round((d.gold || 0) * (1 + .6 * (level - 1)) * star),
@@ -146,10 +152,10 @@ export class Sim {
   castUlt(id) {
     const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
     if (!U || !u || this.over) return 'Chưa đặt nhân vật này'; if (this.ults[id] > 0) return `Còn ${Math.ceil(this.ults[id])} giây hồi chiêu`; if (!all.length && !U.always) return U.local ? 'Chưa có quái trong tầm đánh' : u.d.air ? 'Chưa có quái để đánh' : 'Chưa có quái đất để đánh';
-    // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh nhắm con nhiều máu nhất
-    const c = id === 2 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
+    // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh và Tí Hon nhắm con nhiều máu nhất
+    const c = id === 2 || id === 17 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
     const at = !c ? { x: u.x, z: u.z } : U.don ? this.don(c, U.don) : { x: c.x, z: c.z };
-    this.ults[id] = U.cd; this.emit('ult', { u, U, at, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
+    this.ults[id] = U.cd; this.emit('ult', { u, U, at, uid: c?.uid, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
     U.run(this, u, u.s.dmg * this.boost(u), all, c, at); return null;
   }
   startWave() {

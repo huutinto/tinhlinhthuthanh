@@ -71,6 +71,6 @@ export class MatOng {
   update(ban, mat, dt) {
     this.t += dt; this.k += ((ban.length ? 1 : 0) - this.k) * Math.min(1, dt * 4); if (ban.length) this.ban = ban; const L = this.ban || [], on = this.k > .02 && L.length; this.quang.visible = this.hat.visible = !!on; if (!on) return;
     const Q = this.quang.geometry.attributes.position, H = this.hat.geometry.attributes.position; Q.array.fill(-999); H.array.fill(-999); this.quang.material.opacity = this.k * (.8 + .08 * Math.sin(this.t * 2.4)); this.hat.material.opacity = this.k;
-    L.slice(0, 96).forEach((b, i) => { const dx = b.x - mat.x, dz = b.z - mat.z, l = Math.hypot(dx, dz) || 1; Q.setXYZ(i, b.x + dx / l * 1.3, b.h * .5, b.z + dz / l * 1.3); for (let j = 0; j < 4; j++) { const q = this.t * (.7 + j * .13) + j * 1.571 + i, v = (this.t * .22 + j * .25 + i * .13) % 1; H.setXYZ(i * 4 + j, b.x + Math.cos(q) * 1.15, .3 + v * (b.h + .2), b.z + Math.sin(q) * 1.15); } }); Q.needsUpdate = H.needsUpdate = true;
+    L.slice(0, 96).forEach((b, i) => { const dx = b.x - mat.x, dz = b.z - mat.z, l = Math.hypot(dx, dz) || 1; Q.setXYZ(i, b.x + dx / l * 1.3, b.h * .5 + (b.y || 0), b.z + dz / l * 1.3); for (let j = 0; j < 4; j++) { const q = this.t * (.7 + j * .13) + j * 1.571 + i, v = (this.t * .22 + j * .25 + i * .13) % 1; H.setXYZ(i * 4 + j, b.x + Math.cos(q) * 1.15, .3 + (b.y || 0) + v * (b.h + .2), b.z + Math.sin(q) * 1.15); } }); Q.needsUpdate = H.needsUpdate = true;
   }
 }

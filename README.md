@@ -67,11 +67,11 @@ rồi vào `http://localhost:8000`.
 
 ## Chỉnh sửa
 
-- `js/tuy-chinh.js`: **đổi tên, ảnh nhân vật và cỡ bản đồ**, chỉ cần sửa file này.
+- `js/tuy-chinh.js`: **đổi tên, ảnh nhân vật, cỡ bản đồ và danh sách nhân vật phải đứng trên bục**, chỉ cần sửa file này.
 - `js/data.js`: giá, sát thương, tỉ lệ triệu hồi. `js/ult.js`: tuyệt chiêu.
 - `js/worlds.js`: thế giới, đường đi, quái, độ khó, phần thưởng. `js/monsters.js`: model quái.
-- `js/models.js`: model 36 nhân vật, riêng số 1 ở `js/phong-linh.js`, số 4 ở `js/phu-thuy-mua.js`, số 13 ở `js/dom-dom.js`, số 21 ở `js/keo-ngot.js`, số 34 ở `js/dia-chan.js`, số 2 ở `js/than-anh.js`, số 24 ở `js/cung-thu.js`, số 28 ở `js/may-bong.js`, số 33 ở `js/song-xa.js`, số 22 ở `js/nguoi-da.js`, số 11 ở `js/loi-quyen.js`, số 9 ở `js/luc-si.js`, số 5 ở `js/co-moc.js` (tóc, rễ ở `js/vfx-co-moc.js`, bộ chiêu ở `js/vfx-moc-linh.js`), số 10 ở `js/suong-mu.js` (tóc, vải, sương ở `js/vfx-suong-mu.js`, bộ chiêu ở `js/vfx-bien-suong.js`), số 16 ở `js/huyen-am.js`, số 18 ở `js/guong-soi.js` (vải, mặt gương ở `js/vfx-guong-soi.js`, bộ chiêu ở `js/vfx-kinh.js`), số 29 ở `js/mong-du.js` (chất liệu tóc, váy, cổng mộng cảnh ở `js/vfx-mong-du.js`, bộ chiêu ở `js/vfx-ac-mong.js`). `js/vfx.js`: hiệu ứng chiêu.
-- `js/net.js`: phòng online. `js/sim.js`: luật chơi. `js/forest.js`, `js/world.js`: cảnh vật. `js/battle.js`: camera và hiển thị. `js/main.js`: giao diện.
+- `js/models.js`: model 36 nhân vật, riêng số 1 ở `js/phong-linh.js`, số 4 ở `js/phu-thuy-mua.js`, số 13 ở `js/dom-dom.js`, số 21 ở `js/keo-ngot.js`, số 34 ở `js/dia-chan.js`, số 2 ở `js/than-anh.js`, số 24 ở `js/cung-thu.js`, số 28 ở `js/may-bong.js`, số 33 ở `js/song-xa.js`, số 22 ở `js/nguoi-da.js`, số 11 ở `js/loi-quyen.js`, số 9 ở `js/luc-si.js`, số 5 ở `js/co-moc.js` (tóc, rễ ở `js/vfx-co-moc.js`, bộ chiêu ở `js/vfx-moc-linh.js`), số 10 ở `js/suong-mu.js` (tóc, vải, sương ở `js/vfx-suong-mu.js`, bộ chiêu ở `js/vfx-bien-suong.js`), số 15 ở `js/ru-ngu.js` (tóc, váy, bình ở `js/vfx-ru-ngu.js`, bộ chiêu ở `js/vfx-mong-quang.js`), số 16 ở `js/huyen-am.js`, số 17 ở `js/ti-hon.js` (tóc, váy, cánh ở `js/vfx-ti-hon.js`, bộ chiêu ở `js/vfx-bui-tien.js`), số 18 ở `js/guong-soi.js` (vải, mặt gương ở `js/vfx-guong-soi.js`, bộ chiêu ở `js/vfx-kinh.js`), số 29 ở `js/mong-du.js` (chất liệu tóc, váy, cổng mộng cảnh ở `js/vfx-mong-du.js`, bộ chiêu ở `js/vfx-ac-mong.js`). `js/vfx.js`: hiệu ứng chiêu.
+- `js/net.js`: phòng online. `js/sim.js`: luật chơi. `js/forest.js` (xếp cảnh Rừng), `js/rung-ve.js` (hình cây, hoa, cỏ, đá), `js/world.js`: cảnh vật. `js/battle.js`: camera và hiển thị. `js/main.js`: giao diện.
 
 ## Ghi nhận
 

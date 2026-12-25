@@ -63,7 +63,7 @@ const BIG = {
 const geoOf = make => { const f = new Fig(); make(f); return f.build(); };
 
 export function buildWorld(scene, sim) {
-  const st = sim.stage, th = st.theme, rnd = random(31 + st.seed), solids = [], anim = [], dummy = new THREE.Object3D(); flat = th === 'bakery'; level = th !== 'ocean'; const big = BIG[th], cliff = th === 'forest'; blocks = []; WALK_W = cliff ? HALF_W + 8 : HALF_W + 28; WALK_H = cliff ? HALF_H + 8 : HALF_H + 26;
+  const st = sim.stage, th = st.theme, rnd = random(31 + st.seed), solids = [], anim = [], dummy = new THREE.Object3D(); flat = th === 'bakery'; level = th !== 'ocean'; const big = BIG[th], cliff = th === 'forest'; blocks = []; WALK_W = cliff ? HALF_W + 27 : HALF_W + 28; WALK_H = cliff ? HALF_H + 27 : HALF_H + 26;
   const box = (c, x, y, z, a, b, d, parent = scene) => { const m = new THREE.Mesh(BOX, lam(c)); m.position.set(x, y, z); m.scale.set(a, b, d); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const inst = (geo, mat, list, shadow = true) => {
     if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length);
@@ -109,9 +109,9 @@ export function buildWorld(scene, sim) {
 
   // đường đi, có viền và mũi tên chỉ hướng quái
   const arrows = [];
-  for (const s of sim.path.segs) for (const [w, y, color] of [[PATH_W + .9, .03, st.edge], [PATH_W, .08, st.path]]) box(color, s.ax + s.dx * s.l / 2, y, s.az + s.dz * s.l / 2, Math.abs(s.dx) * s.l + w, .08, Math.abs(s.dz) * s.l + w).castShadow = false;
-  for (let d = 5; d < sim.path.len - 4; d += 9) { const p = sim.path.at(d); for (const k of [-1, 1]) arrows.push({ x: p.x - p.dz * k * .42, y: .13, z: p.z + p.dx * k * .42, ry: Math.atan2(-p.dz, p.dx) + k * .75, a: 1.3, b: .03, c: .3 }); }
-  inst(BOX, lam(st.edge), arrows, false);
+  if (!cliff) for (const s of sim.path.segs) for (const [w, y, color] of [[PATH_W + .9, .03, st.edge], [PATH_W, .08, st.path]]) box(color, s.ax + s.dx * s.l / 2, y, s.az + s.dz * s.l / 2, Math.abs(s.dx) * s.l + w, .08, Math.abs(s.dz) * s.l + w).castShadow = false;
+  for (let d = 5; d < sim.path.len - 4; d += 9) { const p = sim.path.at(d); for (const k of [-1, 1]) arrows.push({ x: p.x - p.dz * k * .42, y: cliff ? .04 : .13, z: p.z + p.dx * k * .42, ry: Math.atan2(-p.dz, p.dx) + k * .75, a: 1.3, b: .03, c: .3 }); }
+  inst(BOX, lam(cliff ? '#ecd6a2' : st.edge), arrows, false);
 
   // cây, đá và đồ vật nhỏ theo chủ đề
   const kinds = PROPS[th].map(k => ({ ...k, list: [], owner: [] })), pickKind = rock => { const l = kinds.filter(k => !!k.rock === rock); let n = rnd() * l.reduce((a, k) => a + k.w, 0); return l.find(k => (n -= k.w) <= 0) || l[0]; };
@@ -124,11 +124,11 @@ export function buildWorld(scene, sim) {
   if (!cliff) for (let i = 0, n = 0; i < 4000 && n < far; i++) { const x = (rnd() * 2 - 1) * ex, z = (rnd() * 2 - 1) * ez; if (Math.abs(x) < HALF_W + 3 && Math.abs(z) < HALF_H + 3 || sim.path.dist(x, z) < 11 || big.some(b => Math.hypot(b[0] - x, b[1] - z) < (b[4] || 26) * 1 + 5)) continue; n++; add({ x, z, s: .9 + rnd() * (flat ? .7 : 1.1), rock: rnd() < .22 }); }
   for (const k of kinds) k.mesh = geoOf(k.make).map(p => inst(p.g, p.glow ? GLOW : MAT, k.list)).filter(Boolean);
   const none = new THREE.Matrix4().makeScale(0, 0, 0);
-  const hide = (o, on) => { if (!!o.hidden === on) return; o.hidden = on; const [k, i] = o.parts; if (!o.keep) k.mesh[0].getMatrixAt(i, o.keep = new THREE.Matrix4()); for (const m of k.mesh) { m.setMatrixAt(i, on ? none : o.keep); m.instanceMatrix.needsUpdate = true; } };
+  const hide = (o, on) => { if (!!o.hidden === on) return; o.hidden = on; if (o.tat) return o.tat(on); const [k, i] = o.parts; if (!o.keep) k.mesh[0].getMatrixAt(i, o.keep = new THREE.Matrix4()); for (const m of k.mesh) { m.setMatrixAt(i, on ? none : o.keep); m.instanceMatrix.needsUpdate = true; } };
 
   // cỏ, sỏi, cốm đường
   const bits = { forest: [['#6fd650', 900, .16, .5], ['#ff8fb8', 90, .28, .28], ['#ffe14d', 90, .24, .24]], ocean: [['#c8b680', 420, .5, .14], ['#ff8f7a', 90, .32, .3], ['#fff6e4', 140, .3, .16]], bakery: [['#ff6f9a', 150, .16, .16], ['#6fc8ff', 150, .16, .16], ['#ffd23e', 150, .16, .16], ['#8fe0a0', 150, .16, .16]] }[th];
-  for (const [color, n, w, h] of bits) { const l = []; for (let i = 0; i < n; i++) { const x = (rnd() * 2 - 1) * WALK_W, z = (rnd() * 2 - 1) * WALK_H; if (sim.path.dist(x, z) < 3 || blocks.some(o => Math.abs(o.x - x) < o.w / 2 + .6 && Math.abs(o.z - z) < o.d / 2 + .6)) continue; const s = .6 + rnd() * .7; l.push({ x, y: height(x, z) + h * s * .4, z, ry: rnd() * 3, rz: flat ? 0 : (rnd() - .5) * .5, a: flat ? .5 * s : w * s, b: h * s, c: w * s }); } inst(BOX, lam(color), l, false); }
+  if (!cliff) for (const [color, n, w, h] of bits) { const l = []; for (let i = 0; i < n; i++) { const x = (rnd() * 2 - 1) * WALK_W, z = (rnd() * 2 - 1) * WALK_H; if (sim.path.dist(x, z) < 3 || blocks.some(o => Math.abs(o.x - x) < o.w / 2 + .6 && Math.abs(o.z - z) < o.d / 2 + .6)) continue; const s = .6 + rnd() * .7; l.push({ x, y: height(x, z) + h * s * .4, z, ry: rnd() * 3, rz: flat ? 0 : (rnd() - .5) * .5, a: flat ? .5 * s : w * s, b: h * s, c: w * s }); } inst(BOX, lam(color), l, false); }
 
   // công trình lớn
   if (!cliff) for (const [x, z, s, ry, r, hi, make] of big) { const g = new THREE.Group(); for (const p of geoOf(make)) { const m = new THREE.Mesh(p.g, p.glow ? GLOW : MAT); m.castShadow = m.receiveShadow = true; g.add(m); } g.position.set(x, height(x, z) - .3, z); g.scale.setScalar(s); g.rotation.y = ry; scene.add(g); if (r) solids.push({ x, z, r: r * s, lo: 0, hi: height(x, z) + hi * s }); else for (let i = -2; i <= 2; i++) solids.push({ x: x + i * 11, z, r: 6.5, lo: 0, hi: 12 }); }

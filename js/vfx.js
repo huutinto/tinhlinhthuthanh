@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { mongQuang, mienCa, nguGat } from './vfx-mong-quang.js';
+import { tienQuang, bocPha } from './vfx-bui-tien.js';
 import { thucVu, tieuTan } from './vfx-bien-suong.js';
 import { mocLinh, vanMoc } from './vfx-moc-linh.js';
 import { khucNhac } from './vfx-huyen-am.js';
@@ -118,6 +120,7 @@ export class Vfx {
   phongLuan(o) { phongLuan(this, o); }
   niuChan(o) { niuChan(this, o); }
   phanXa(o) { phanXa(this, o); }
+  nguGat(o) { nguGat(this, o); }
   giamCam(o) { giamCam(this, o); }
   xung(p) { xungLen(this, p); }
   thunder(p) { const t = V(p.x, .2, p.z); this.bolt(V(p.x + rnd(-2, 2), 16, p.z), t, '#fff6a8', .7, 7, 1.6); this.bolt(V(p.x, 16, p.z), t, '#ffffff', .3, 7, 1); this.ring(p, 3.4, '#fff6a8', .4); this.burst(t, '#cfe4ff', 6, 6); }
@@ -138,8 +141,8 @@ const CAST = {
   11: (F, a, b, c, r, to, u) => loiKich(F, a, b, to, u),
   12: (F, a, b, c) => { F.shoot(a, b, '#ffffff', { geo: 'box', s: .8, sy: .5, sz: 1.2, T: .18, spin: 14, end: () => { for (let i = 0; i < 18; i++) { const x = (i % 3 - 1) * .8, y = Math.floor(i / 6) * .85 + .5, z = (Math.floor(i / 3) % 2 - .5) * .9; F.add('box', i % 2 ? '#ffffff' : c, rnd(.4, .9), m => m.position.set(b.x + x, y, b.z + z), (m, k) => { m.scale.setScalar(.72 * (1 - k)); m.position.y = y + k * 1.6; }, .9); } } }); },
   14: (F, a, b, c, r, to, u) => { u.sw = -(u.sw || 1); const s = V(u.sw * .9, .3, 0); F.fist(a.clone().add(s), b.clone().add(V(u.sw * .2, rnd(-.2, .6), 0)), c, .85, .08); F.wait(.08, () => { F.add('octa', '#fff0b8', .15, m => m.position.copy(b), (m, k) => m.scale.setScalar(1.1 * (1 - k)), 1); F.burst(b, c, 3, 3); }); },
-  15: (F, a, b, c) => { F.shoot(a, b, '#ffe27a', { geo: 'octa', s: .5, T: .35, arc: 2, spin: 12, trail: .3, end: () => { F.fall(b, 1.4, '#ffe27a', { n: 12, geo: 'octa', s: [.13, .13, .13], h: 3.6, T: .8, spin: 5 }); F.puff(b, 1.5, c, 5, 1, .35); for (let i = 0; i < 3; i++) F.wait(i * .22, () => { const q = V(b.x + .4 + i * .45, 2.6 + i * .7, b.z), s = .35 + i * .12; for (const [y, z] of [[s, 0], [0, .8], [-s, 0]]) F.add('box', '#ffffff', .8, m => { m.position.set(q.x, q.y + y, q.z); m.rotation.z = z; }, (m, k) => { m.scale.set(s * (z ? 2.3 : 2), .12, .1); m.position.y = q.y + y + k * .6; m.material.opacity = 1 - k; }, 1); }); } }); },
-  17: (F, a, b, c) => F.shoot(a, b, c, { s: .32, T: .2, arc: 1.4, end: () => { F.ring(b, 1, '#ffffff', .25); F.burst(b, c, 4, 2.5); } }),
+  15: (F, a, b, c, r, to, u) => mongQuang(F, a, b, u, to[0]),
+  17: (F, a, b, c, r, to, u) => tienQuang(F, a, b, u, to[0]),
   18: (F, a, b, c, r, to, u) => kinhQuang(F, a, b, u, to[0]),
   19: (F, a, b, c, r) => { for (let i = 0; i < 4; i++) F.wait(i * .09, () => F.add('ring', i % 2 ? '#ffffff' : c, .55, m => m.position.set(b.x, .3, b.z), (m, k) => { m.scale.setScalar(r * (1 - ease(k)) + .1); m.rotation.y += .1; m.material.opacity = .9 * Math.min(1, k * 4); })); F.twist(b, r * .8, c, { h: 4, n: 5, T: .8, dir: -1, wide: 0 }); F.suck(b, r, '#e8d8ff', 8, .6); },
   20: (F, a, b, c) => { for (let i = 0; i < 6; i++) { const o = V(rnd(-1, 1), rnd(-.4, 1.4), rnd(-1, 1)), T = rnd(.35, .6), sw = rnd(-1.4, 1.4); for (const s of [1, -1]) F.add('wing', i % 2 ? c : '#e39bff', T, m => m.scale.set(.5 * s, 1, .6), (m, k) => { m.position.lerpVectors(a, b, k).addScaledVector(o, .5 + hump(k)); m.position.x += Math.sin(k * 9 + i) * sw * hump(k); m.rotation.set(.5, Math.atan2(b.x - a.x, b.z - a.z), s * Math.sin(k * 40 + i) * .9); }, .95); } F.wait(.45, () => { F.puff(b, 1.2, c, 5, .9, .4); F.rise(b, 1, '#d6ff8a', { n: 5, geo: 'ball', s: .13, h: 2 }); }); },
@@ -194,8 +197,8 @@ const ULTFX = {
   11: (F, o) => bachLoi(F, o),
   13: (F, o) => denPhuQuy(F, o),
   14: (F, { a, c }) => { const b = V(c.x, 1.5, c.z); for (let i = 0; i < 25; i++) F.wait(.1 + i * .055, () => { const s = a.clone().add(V(rnd(-3, 3), rnd(-1, 4), rnd(-2, 2))); F.fist(s, b.clone().add(V(rnd(-1, 1), rnd(-.6, 1.4), 0)), i % 3 ? '#ff5b4d' : '#ffb347', 1.7, .1); F.add('octa', '#fff0b8', .2, m => m.position.copy(b).add(V(rnd(-1.4, 1.4), rnd(-1, 1.6), 1)), (m, k) => m.scale.setScalar(1.9 * (1 - k)), 1); }); F.wait(1.55, () => { F.ring(c, 8, '#ffe3b0', .5); F.burst(b, '#ff5b4d', 22, 9); F.quake?.(.5); }); },
-  15: (F, { c }) => { F.dome(c, 16, '#22356e', 2.8, .5); F.add('arc', '#ffe9a8', 2.6, m => m.position.set(c.x - 3, 11, c.z - 3), (m, k) => { m.lookAt(F.eye); m.scale.setScalar(3.6 * Math.min(1, k * 5)); m.material.opacity = Math.min(1, (1 - k) * 3); }, 1); F.fall(c, 15, '#ffe27a', { n: 40, geo: 'octa', s: [.3, .3, .3], h: 12, T: 2, spin: 4 }); for (let i = 0; i < 6; i++) F.wait(.3 + i * .25, () => { const q = V(c.x + rnd(-8, 8), 3, c.z + rnd(-5, 5)), s = rnd(.8, 1.4); for (const [y, z] of [[s, 0], [0, .8], [-s, 0]]) F.add('box', '#ffffff', 1.3, m => { m.rotation.z = z; }, (m, k) => { m.position.set(q.x + k * 1.5, q.y + y + k * 4, q.z); m.scale.set(s * (z ? 2.3 : 2), .28, .16); m.material.opacity = 1 - k * k; }, 1); }); },
-  17: (F, { a, c, foes }) => { for (let i = 0; i < 15; i++) { const q = i / 15 * 6.283, p = V(a.x + Math.cos(q) * 3.2, 1, a.z + Math.sin(q) * 3.2), e = foes.length ? foes[i % foes.length] : c, t = V(e.x, e.fly ? 4.6 : 1, e.z); for (const [y, s, col] of [[0, .8, '#ff6a5e'], [.75, .6, '#f2c39a'], [1.05, .66, '#8a4a2f']]) F.add('box', col, .75 + i * .06, () => {}, (m, k) => { const T = .75 + i * .06, j = Math.max(0, (k * T - .35 - i * .045) / (T - .35 - i * .045)); m.position.lerpVectors(p, t, j); m.position.y += y + hump(j) * 4 + Math.abs(Math.sin(k * 14)) * .3 * (j ? 0 : 1); m.scale.setScalar(s * Math.min(1, k * 8)); }, 1, y ? null : () => { F.burst(t, '#ff6a5e', 4, 4); F.ring(t, 2, '#ffffff', .3); }); } F.puff(V(a.x, 0, a.z), 4, '#ffffff', 7, .7, .5); },
+  15: (F, o) => mienCa(F, o),
+  17: (F, o) => bocPha(F, o),
   18: (F, o) => vanTuong(F, o),
   20: (F, { a, c, foes }) => { const L = foes.length ? foes : [c]; for (let i = 0; i < 44; i++) F.wait(i * .022, () => { const e = L[i % L.length], b = V(e.x + rnd(-1, 1), (e.fly ? 4.6 : 1.4) + rnd(-.5, 1), e.z), T = rnd(.8, 1.4), sw = rnd(-6, 6), up = rnd(2, 7), S = rnd(.8, 1.4); for (const s of [1, -1]) F.add('wing', ['#9a5cff', '#e39bff', '#ffd0ff'][i % 3], T, m => m.scale.set(S * s, 1, S * 1.2), (m, k) => { m.position.lerpVectors(a, b, k); m.position.x += Math.sin(k * 6 + i) * sw * hump(k); m.position.y += up * hump(k); m.rotation.set(.5, i + k * 3, s * Math.sin(k * 45 + i) * .9); }, .95); }); for (const e of some(foes)) F.wait(1.1, () => { F.puff(e, 2, '#9a5cff', 3, 1, .4); F.rise(e, 1.4, '#d6ff8a', { n: 3, geo: 'ball', s: .22, h: 3 }); }); },
   22: () => {}, // vẽ trong cotDa, gọi khi biết dãy cột trên đường quái đi
