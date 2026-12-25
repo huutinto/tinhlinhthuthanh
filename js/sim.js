@@ -1,5 +1,5 @@
 // Luật chơi thuần, không đụng tới đồ họa. Có thể chạy bằng Node để thử cân bằng.
-import { byId, UP_COST, UP_DMG, MAX_LEVEL, MAX_UNITS, MAX_SAME } from './data.js';
+import { byId, UP_COST, UP_DMG, MAX_LEVEL, MAX_UNITS, MAX_SAME, trung } from './data.js';
 
 import { ULT } from './ult.js';
 import { TAM_BUC } from './tuy-chinh.js';
@@ -7,7 +7,7 @@ import { TAM_BUC } from './tuy-chinh.js';
 export let HALF_W = 46, HALF_H = 32;                 // nửa bề rộng sân, đổi theo từng thế giới
 export const PATH_W = 4, setMap = M => { HALF_W = 46 * M; HALF_H = 32 * M; };
 export function random(seed) { return () => (seed = seed * 16807 % 2147483647) / 2147483647; }
-// Bục đá trên bản đồ lớn: chỗ đặt nhân vật đánh trên cao (BUC_CAO trong js/tuy-chinh.js). cay: cây ở góc sau bục, chừa chỗ đó ra
+// Bục đá trên bản đồ lớn: chỗ đứng cao cho nhân vật đánh được quái bay (luật ở js/tuy-chinh.js). cay: cây ở góc sau bục, chừa chỗ đó ra
 export function terraces(path, seed) {
   const rnd = random(seed + 77), out = []; if (HALF_W <= 46) return out;
   for (let q = 0; q < 2600 && out.length < 9; q++) {
@@ -99,10 +99,12 @@ export class Sim {
   spotError(x, z, d) {
     if (Math.abs(x) > HALF_W - 1 || Math.abs(z) > HALF_H - 1) return 'Ngoài bản đồ';
     if (this.path.dist(x, z) < PATH_W / 2 + 1.2) return 'Không đặt lên đường đi';
-    if (d?.cao && this.hills.length) {
-      const o = this.hills.find(o => inHill(o, x, z, -.9)); if (!o) return `${d.name} phải đặt trên bục đá`;
-      if (Math.hypot(o.cay.x - x, o.cay.z - z) < 1.7) return 'Vướng cây trên bục';
-    } else if (this.hills.some(o => inHill(o, x, z, 1.2))) return 'Bục đá chỉ dành cho nhân vật đánh trên cao';
+    const gan = this.hills.find(o => inHill(o, x, z, 1.2)), dung = d?.dung || 'dat';
+    if (gan) {
+      if (dung === 'dat') return `${d?.name || 'Nhân vật này'} chỉ đánh quái đất, phải đặt dưới đất`;
+      if (!inHill(gan, x, z, -.9)) return 'Sát mép bục quá, nhích vào trong hoặc ra ngoài';
+      if (Math.hypot(gan.cay.x - x, gan.cay.z - z) < 1.7) return 'Vướng cây trên bục';
+    } else if (dung === 'buc' && this.hills.length) return `${d.name} chỉ đánh quái bay, phải đặt trên bục đá`;
     if (this.units.some(u => Math.hypot(u.x - x, u.z - z) < 2.6)) return 'Quá gần nhân vật khác';
     if (this.obstacles.some(o => Math.hypot(o.x - x, o.z - z) < 2.2)) return 'Vướng cây hoặc đá';
     return null;
@@ -126,7 +128,7 @@ export class Sim {
   stats(u, level = u.level) {
     const d = u.d, up = UP_DMG[level - 1], star = 1 + .12 * (this.P[u.o]?.stars[u.id] || 0), supp = 1 + .3 * (level - 1);
     return {
-      dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)) * (d.cao && this.cao(u.x, u.z) ? TAM_BUC : 1),
+      dmg: d.dmg * up * star, dot: (d.dot || 0) * up * star, cd: d.cd, range: d.range * (1 + .06 * (level - 1)) * (d.dmg && this.cao(u.x, u.z) ? TAM_BUC : 1),
       buff: (d.buff || 0) * (d.even ? level : supp) * star,   // even: mỗi cấp cộng đều một nấc
        haste: (d.haste || 0) * supp * star,
       gold: Math.round((d.gold || 0) * (1 + .6 * (level - 1)) * star),
@@ -150,10 +152,10 @@ export class Sim {
   don(e, t) { const p = this.path.at(Math.min(this.path.len, e.d + (e.pull ? 0 : e.k.spd * (1 - (e.slow || 0)) * Math.max(0, t - Math.max(0, e.stunT))))); return { x: p.x, z: p.z }; }
   // Tung tuyệt chiêu. Trả về câu báo lỗi, hoặc null nếu thành công
   castUlt(id) {
-    const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || u.d.air || !e.k.fly) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
+    const U = ULT[id], u = this.units.filter(o => o.id === id && o.o === this.me).sort((a, b) => b.level - a.level)[0], all = this.alive().filter(e => (!u || trung(u.d, e)) && (!U?.local || !u || Math.hypot(e.x - u.x, e.z - u.z) <= u.s.range * (U.tam || 1)));
     if (!U || !u || this.over) return 'Chưa đặt nhân vật này'; if (this.ults[id] > 0) return `Còn ${Math.ceil(this.ults[id])} giây hồi chiêu`; if (!all.length && !U.always) return U.local ? 'Chưa có quái trong tầm đánh' : u.d.air ? 'Chưa có quái để đánh' : 'Chưa có quái đất để đánh';
     // nhắm vào chỗ đông quái nhất, riêng Thần Ảnh và Tí Hon nhắm con nhiều máu nhất
-    const c = id === 2 || id === 17 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const c = id === 14 ? all.reduce((a, b) => !a || b.hp > a.hp ? b : a, null) : id === 2 || id === 17 ? this.strongest() : all.map(e => [e, all.filter(o => Math.hypot(o.x - e.x, o.z - e.z) < 10).length]).sort((a, b) => b[1] - a[1])[0]?.[0];
     const at = !c ? { x: u.x, z: u.z } : U.don ? this.don(c, U.don) : { x: c.x, z: c.z };
     this.ults[id] = U.cd; this.emit('ult', { u, U, at, uid: c?.uid, foes: all.map(e => ({ x: e.x, z: e.z, fly: e.k.fly })), allies: this.units.map(o => ({ x: o.x, z: o.z, id: o.id })) });
     U.run(this, u, u.s.dmg * this.boost(u), all, c, at); return null;
@@ -196,7 +198,7 @@ export class Sim {
   }
   targets(u) {
     const r = u.s.range;
-    return this.enemies.filter(e => !e.dead && (u.d.air || !e.k.fly) && Math.hypot(e.x - u.x, e.z - u.z) <= r);
+    return this.enemies.filter(e => !e.dead && trung(u.d, e) && Math.hypot(e.x - u.x, e.z - u.z) <= r);
   }
   pick(u, list) {
     const key = { first: e => -e.d, last: e => e.d, strong: e => -e.hp, near: e => Math.hypot(e.x - u.x, e.z - u.z) }[u.target];
@@ -204,10 +206,10 @@ export class Sim {
   }
   attack(u) {
     const list = this.targets(u); if (!list.length) return false;
-    const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && (d.air || !o.k.fly);
+    const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && trung(d, o);
     let to = [{ x: e.x, z: e.z, ...(d.don && this.don(e, d.wind)), fly: e.k.fly, uid: e.uid }];
     if (d.wind && d.kind === 'splash') {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
-      this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
+      this.after(d.wind, () => { const tam = d.lan ? { x: e.x, z: e.z } : to[0]; for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - tam.x, o.z - tam.z) <= d.r)) this.strike(u, o, o === e ? dmg : dmg * (d.lan || 1)); });
     } else if (d.kind === 'splash') {
       for (const o of this.enemies) if (ok(o) && Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r) this.strike(u, o, dmg);
     } else if (d.phan) {                    // phản xạ: trúng mục tiêu chính, cùng lúc đó chọn các con gần nhất quanh nó, mỗi con chỉ dính một lần

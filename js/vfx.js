@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { lienHoan, bachLiet } from './vfx-dau-than.js';
+import { thuyPhien, vanBot } from './vfx-thuy-phien.js';
 import { mongQuang, mienCa, nguGat } from './vfx-mong-quang.js';
 import { tienQuang, bocPha } from './vfx-bui-tien.js';
 import { thucVu, tieuTan } from './vfx-bien-suong.js';
@@ -44,22 +46,24 @@ export class Vfx {
       this.list.push({ m, t: 0, T: .6, f: (k, dt) => { v[1] -= 18 * dt; m.position.x += v[0] * dt; m.position.y = Math.max(.1, m.position.y + v[1] * dt); m.position.z += v[2] * dt; m.scale.setScalar(s * (1 - k)); } });
     }
   }
+  // vật vừa tạo nằm lọt trong thân bục đá (nhân vật đứng trên bục mà hiệu ứng tính từ mặt đất) thì gắn vào nhóm nâng lên đúng mặt bục
+  gan(m, p = m.position) { const h = this.cao?.(p.x, p.z) || 0; if (h && p.y < h - .05) { const g = (this.nang ||= {})[h] ||= new THREE.Group(); g.position.y = h; if (g.parent !== this.scene) this.scene.add(g); g.add(m); } else this.scene.add(m); }
   // khối phát sáng: init(m) đặt ban đầu, f(m, k, dt) cập nhật theo k từ 0 tới 1
   add(geo, color, T, init, f, op = .85, end) {
     if (this.busy) { end?.(); return; }
-    const m = new THREE.Mesh(GEO[geo], new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: 2 })); init(m); this.scene.add(m);
+    const m = new THREE.Mesh(GEO[geo], new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, side: 2 })); init(m); f(m, 0, 0); this.gan(m);
     this.list.push({ m, own: true, t: 0, T, f: (k, dt) => f(m, k, dt), end }); f(m, 0, 0);
   }
-  clear() { for (const o of this.list) { this.scene.remove(o.m); if (o.own) o.m.material.dispose(); } this.list = []; this.later = []; }
+  clear() { for (const o of this.list) { o.m.removeFromParent(); if (o.own) o.m.material.dispose(); } this.list = []; this.later = []; }
   wait(t, fn) { this.later.push({ t, fn }); }
   update(dt) {
     // hiệu ứng có thể sinh thêm hiệu ứng con khi đang chạy, nên tách danh sách cũ ra trước
     const wait = this.later, cur = this.list; this.later = []; const next = wait.filter(o => (o.t -= dt) > 0 || (o.fn(), false)); this.later.push(...next);
-    this.list = []; const keep = cur.filter(o => { o.t += dt; const k = Math.min(1, o.t / o.T); o.f(k, dt); if (k < 1) return true; this.scene.remove(o.m); if (o.own) o.m.material.dispose(); if (o.end) this.wait(0, o.end); return false; }); this.list = keep.concat(this.list);
+    this.list = []; const keep = cur.filter(o => { o.t += dt; const k = Math.min(1, o.t / o.T); o.f(k, dt); if (k < 1) return true; o.m.removeFromParent(); if (o.own) o.m.material.dispose(); if (o.end) this.wait(0, o.end); return false; }); this.list = keep.concat(this.list);
   }
 
   // một vật thể tự dựng: f(m, k, dt), tự dọn hình và vật liệu
-  own(m, T, f) { this.scene.add(m); f(m, 0, 0); this.list.push({ m, own: true, t: 0, T, f: (k, dt) => f(m, k, dt), end: () => m.geometry.dispose() }); }
+  own(m, T, f, p) { f(m, 0, 0); this.gan(m, p?.()); this.list.push({ m, own: true, t: 0, T, f: (k, dt) => f(m, k, dt), end: () => m.geometry.dispose() }); }
   lines(c, r, color, T) {             // vòng phép: hai vòng mảnh và sao tám cánh
     const P = [], bar = (x0, z0, x1, z1, w) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l * w, nz = (x1 - x0) / l * w; P.push(x0 + nx, 0, z0 + nz, x0 - nx, 0, z0 - nz, x1 + nx, 0, z1 + nz, x0 - nx, 0, z0 - nz, x1 - nx, 0, z1 - nz, x1 + nx, 0, z1 + nz); }, at = (t, q) => [Math.cos(t) * q, Math.sin(t) * q];
     for (const [q, w] of [[1, .16], [.94, .05], [.36, .08]]) for (let i = 0; i < 64; i++) bar(...at(i / 64 * 6.2832, r * q), ...at((i + 1) / 64 * 6.2832, r * q), w); for (let i = 0; i < 8; i++) bar(...at(i * .7854, r * .94), ...at((i + 3) * .7854, r * .94), .07);
@@ -140,7 +144,7 @@ const CAST = {
   10: (F, a, b, c, r, to, u) => thucVu(F, a, b, u, to[0]),
   11: (F, a, b, c, r, to, u) => loiKich(F, a, b, to, u),
   12: (F, a, b, c) => { F.shoot(a, b, '#ffffff', { geo: 'box', s: .8, sy: .5, sz: 1.2, T: .18, spin: 14, end: () => { for (let i = 0; i < 18; i++) { const x = (i % 3 - 1) * .8, y = Math.floor(i / 6) * .85 + .5, z = (Math.floor(i / 3) % 2 - .5) * .9; F.add('box', i % 2 ? '#ffffff' : c, rnd(.4, .9), m => m.position.set(b.x + x, y, b.z + z), (m, k) => { m.scale.setScalar(.72 * (1 - k)); m.position.y = y + k * 1.6; }, .9); } } }); },
-  14: (F, a, b, c, r, to, u) => { u.sw = -(u.sw || 1); const s = V(u.sw * .9, .3, 0); F.fist(a.clone().add(s), b.clone().add(V(u.sw * .2, rnd(-.2, .6), 0)), c, .85, .08); F.wait(.08, () => { F.add('octa', '#fff0b8', .15, m => m.position.copy(b), (m, k) => m.scale.setScalar(1.1 * (1 - k)), 1); F.burst(b, c, 3, 3); }); },
+  14: (F, a, b, c, r, to, u) => lienHoan(F, a, b, u, to[0]),
   15: (F, a, b, c, r, to, u) => mongQuang(F, a, b, u, to[0]),
   17: (F, a, b, c, r, to, u) => tienQuang(F, a, b, u, to[0]),
   18: (F, a, b, c, r, to, u) => kinhQuang(F, a, b, u, to[0]),
@@ -149,7 +153,7 @@ const CAST = {
   22: (F, a, b, c, r, to, u) => damDat(F, a, b, r, u),
   23: (F, a, b, c) => { F.beam(a, b, c, 1.7, .5, .5); F.beam(a, b, '#ffffff', .7, .45, 1); F.along(a, b, 6, .025, p => F.add('hoop', '#ffd6ff', .5, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(.7 + 1.3 * ease(k)); m.material.opacity = 1 - k; }, 1)); },
   24: (F, a, b) => banCungThu(F, a, b),
-  25: (F, a, b, c, r) => { for (let i = 0; i < 9; i++) { const q = V(b.x + rnd(-r, r) * .7, rnd(.6, 2.4), b.z + rnd(-r, r) * .7), S = rnd(.3, .8), T = rnd(.6, 1.1); F.add('ball', i % 3 ? c : '#ffffff', T, () => {}, (m, k) => { m.position.lerpVectors(a, q, ease(Math.min(1, k * 2))); m.position.y += k * .8; m.scale.setScalar(k > .92 ? S * 1.5 : S * Math.min(1, k * 4)); m.material.opacity = k > .92 ? .2 : .45; }, .45); } F.ring(b, r, c, .7); },
+  25: (F, a, b, c, r, to, u) => thuyPhien(F, a, b, u, to[0]),
   26: (F, a, b, c, r) => { F.fall(b, r, '#ffffff', { n: 18, geo: 'octa', s: [.17, .17, .17], h: 6, T: .9, spin: 5 }); F.wait(.15, () => { F.spikes(b, r * .9, c, 8, 2.8, 1, .5); F.ring(b, r, '#eaf7ff', .9, 'disc', .55); }); },
   27: (F, a, b, c) => F.along(a, b, 7, .045, (p, i) => { for (const s of [1, .6]) F.add('hoop', s === 1 ? c : '#ffffff', .4, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(s * (.8 + i * .16) * (.6 + .7 * k)); m.material.opacity = 1 - k; }, 1); }),
   28: (F, a, b, c, r, to, u) => tiaDien(F, a, b, r, to, u),
@@ -196,14 +200,14 @@ const ULTFX = {
   10: (F, o) => tieuTan(F, o),
   11: (F, o) => bachLoi(F, o),
   13: (F, o) => denPhuQuy(F, o),
-  14: (F, { a, c }) => { const b = V(c.x, 1.5, c.z); for (let i = 0; i < 25; i++) F.wait(.1 + i * .055, () => { const s = a.clone().add(V(rnd(-3, 3), rnd(-1, 4), rnd(-2, 2))); F.fist(s, b.clone().add(V(rnd(-1, 1), rnd(-.6, 1.4), 0)), i % 3 ? '#ff5b4d' : '#ffb347', 1.7, .1); F.add('octa', '#fff0b8', .2, m => m.position.copy(b).add(V(rnd(-1.4, 1.4), rnd(-1, 1.6), 1)), (m, k) => m.scale.setScalar(1.9 * (1 - k)), 1); }); F.wait(1.55, () => { F.ring(c, 8, '#ffe3b0', .5); F.burst(b, '#ff5b4d', 22, 9); F.quake?.(.5); }); },
+  14: (F, o) => bachLiet(F, o),
   15: (F, o) => mienCa(F, o),
   17: (F, o) => bocPha(F, o),
   18: (F, o) => vanTuong(F, o),
   20: (F, { a, c, foes }) => { const L = foes.length ? foes : [c]; for (let i = 0; i < 44; i++) F.wait(i * .022, () => { const e = L[i % L.length], b = V(e.x + rnd(-1, 1), (e.fly ? 4.6 : 1.4) + rnd(-.5, 1), e.z), T = rnd(.8, 1.4), sw = rnd(-6, 6), up = rnd(2, 7), S = rnd(.8, 1.4); for (const s of [1, -1]) F.add('wing', ['#9a5cff', '#e39bff', '#ffd0ff'][i % 3], T, m => m.scale.set(S * s, 1, S * 1.2), (m, k) => { m.position.lerpVectors(a, b, k); m.position.x += Math.sin(k * 6 + i) * sw * hump(k); m.position.y += up * hump(k); m.rotation.set(.5, i + k * 3, s * Math.sin(k * 45 + i) * .9); }, .95); }); for (const e of some(foes)) F.wait(1.1, () => { F.puff(e, 2, '#9a5cff', 3, 1, .4); F.rise(e, 1.4, '#d6ff8a', { n: 3, geo: 'ball', s: .22, h: 3 }); }); },
   22: () => {}, // vẽ trong cotDa, gọi khi biết dãy cột trên đường quái đi
   24: (F, o) => ultCungThu(F, o),
-  25: (F, { c, foes }) => { for (const e of some(foes)) if (Math.hypot(e.x - c.x, e.z - c.z) < 14) { const y = e.fly ? 4.6 : 1.4; for (const [s, col, o] of [[2.3, '#79d4ff', .4], [.5, '#ffffff', .8]]) F.add('ball', col, 1.5, () => {}, (m, k) => { m.position.set(e.x + (s < 1 ? .9 : 0), y + (s < 1 ? .9 : 0) + Math.sin(k * 8) * .3, e.z + (s < 1 ? 1 : 0)); m.scale.setScalar(s * Math.min(1, k * 6)); }, o, s < 1 ? null : () => { F.dome(V(e.x, 0, e.z), 3.6, '#dff6ff', .35, .7); F.burst(V(e.x, y, e.z), '#79d4ff', 6, 6); }); } for (let i = 0; i < 26; i++) { const q = V(c.x + rnd(-13, 13), 0, c.z + rnd(-9, 9)), S = rnd(.4, 1.3); F.add('ball', i % 3 ? '#79d4ff' : '#ffffff', rnd(1.4, 2.4), () => {}, (m, k) => { m.position.set(q.x + Math.sin(k * 6 + i), k * 9, q.z); m.scale.setScalar(S * Math.min(1, k * 5)); m.material.opacity = .4 * Math.min(1, (1 - k) * 5); }, .4); } F.wait(1.5, () => F.quake?.(.4)); },
+  25: (F, o) => vanBot(F, o),
   26: (F, { c, dome, foes }) => { F.ring(c, dome, '#eaf7ff', 2.4, 'disc', .6); F.ring(c, dome, '#ffffff', 1); F.fall(c, Math.min(24, dome), '#ffffff', { n: 60, geo: 'octa', s: [.32, .32, .32], h: 14, T: 1.8, spin: 5 }); F.wait(.4, () => { F.spikes(c, Math.min(16, dome), '#a9d8ff', 20, 8, 1.8, 1.1); for (const e of some(foes)) F.spikes(e, 1.8, '#e4f6ff', 5, 4, 1.8, .6); F.quake?.(.5); }); },
   28: (F, o) => ultEldon(F, o),
   30: (F, { c }) => { F.twist(c, 14, '#e8bd62', { h: 18, n: 16, T: 2 }); F.twist(c, 8, '#fff0c0', { h: 18, n: 9, T: 1.8, dir: -1 }); F.puff(c, 14, '#d9b071', 10, 2, .4); for (let i = 0; i < 3; i++) F.wait(i * .3, () => F.suck(c, 17, '#a8763c', 20, 1.1)); F.wait(1, () => { F.ring(c, 16, '#ffe6b0', .7); F.quake?.(.5); }); },

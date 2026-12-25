@@ -14,6 +14,7 @@ export const UP_DMG  = [1, 1.65, 2.7, 4.4, 7.2];
 // Bản đồ rộng nên tầm đánh và tốc độ được nhân lên ở đây
 export const RANGE_SCALE = 2.3, SPEED_SCALE = 1.9;
 
+// lan: đòn nổ lan chỉ gây chừng này phần sát thương lên các con đứng quanh mục tiêu chính
 // kind: single (1 mục tiêu), splash (nổ lan), chain (lan truyền), line (xuyên thẳng),
 //       support (tăng sức đồng đội), farm (tạo vàng)
 // dmg: sát thương mỗi đòn, cd: giây giữa 2 đòn, air: đánh được quái bay
@@ -33,7 +34,7 @@ export const UNITS = [
   U(11,'Lôi Quyền','SR','chain','#28c8ff',180,19,1.2,5,{n:4,wind:.32},'Cú đấm điện nện một con rồi lan sang 3 con gần đó.'),
   U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
   U(13,'Đom Đóm','SR','farm','#ffc24a',150,0,1,2,{gold:32},'Thầy đom đóm đội mũ sao, gom ánh đèn thành vàng sau mỗi đợt quái. Tạo hình gốc: @roly_wwc.'),
-  U(14,'Võ Đài','R','single','#ff5b4d',90,12,.5,3.8,{air:false},'Ra đòn liên hoàn rất nhanh, tầm gần.'),
+  U(14,'Đấu Thần','R','single','#3f86e0',90,20,1.4,3,{air:false,wind:.5},'Liên Hoàn Quyền: lướt tới đấm thẳng rồi xoay hông đá thấp vào 1 mục tiêu mặt đất.'),
   U(15,'Mộng Linh','R','single','#c3a4f0',120,15,1.8,8,{wind:.4},'Mộng Quang: phóng quả cầu giấc ngủ vào 1 mục tiêu, trúng cả quái bay.'),
   U(16,'Huyền Âm Nhạc Sư','SR','support','#8cc4f4',230,0,1,5,{haste:.18,skill:'Khúc Nhạc Tăng Tốc'},'Tiểu thư nhạc sư gảy đàn tranh pha lê, tăng 18% tốc độ đánh cho đồng đội trong tầm.'),
   U(17,'Tí Hon','R','single','#9be05a',70,18,1.5,8,{wind:.35},'Tiên Quang: phóng viên đạn bụi tiên bay nhanh vào 1 mục tiêu, trúng cả quái bay.'),
@@ -44,7 +45,7 @@ export const UNITS = [
   U(22,'Khổng Lồ','SR','splash','#35d6b8',190,40,1.9,4.4,{r:2.2,air:false,wind:.4},'Nắm đấm đá nện nứt đất, đau cả quái đứng gần.'),
   U(23,'Xuyên Thấu','SSR','line','#e3a8ff',270,58,1.5,7.5,{},'Tia sáng xuyên mọi mục tiêu.'),
   U(24,'Cung Thủ','R','single','#6fbf4a',100,22,1.3,7.5,{},'Bắn xa, đánh được quái bay.'),
-  U(25,'Bong Bóng','R','splash','#79d4ff',110,5,1.1,5.2,{r:1.6,slow:.3,slowT:1.6},'Bong bóng làm chậm 30%.'),
+  U(25,'Bong Bóng','R','splash','#79d4ff',110,12,1.5,8,{r:2,lan:.4,wind:.4},'Thủy Phiến: thổi bong bóng xà phòng vào 1 mục tiêu, vỡ ra gây 40% sát thương cho quái quanh đó, trúng cả quái bay.'),
   U(26,'Tuyết Sơn','SR','splash','#a9d8ff',180,14,1.4,5.8,{r:2,slow:.4,slowT:2},'Bão tuyết làm chậm 40%.'),
   U(27,'Vang Vọng','SSR','line','#9fc4ff',260,34,.9,6.5,{},'Sóng âm liên tục xuyên hàng quái.'),
   U(28,'Phù Thủy Sấm Chớp','R','splash','#4fdcff',130,13,1.3,6,{r:1.8},'Tia điện phóng từ sách phép, lan sang quái đứng gần.'),
@@ -60,6 +61,8 @@ export const UNITS = [
 for (const u of UNITS) { u.range = +(u.range * RANGE_SCALE).toFixed(1); if (u.r) u.r *= RANGE_SCALE; if (u.push) u.push *= RANGE_SCALE; }
 export const byId = Object.fromEntries(UNITS.map(u => [u.id, u]));
 export const STARTERS = [17, 24, 4];
-import { TEN, BUC_CAO } from './tuy-chinh.js';
-for (const u of UNITS) u.cao = BUC_CAO.includes(u.id);   // phải đứng trên bục đá ở map Rừng
+import { TEN, CHI_BAY } from './tuy-chinh.js';
+// air: true đánh cả đất và bay, false chỉ đất, 'chi' chỉ bay. dung: chỗ đứng ở map có bục đá, 'dat' | 'buc' | 'ca' (đâu cũng được)
+for (const u of UNITS) { if (CHI_BAY.includes(u.id)) u.air = 'chi'; u.dung = !u.dmg ? 'ca' : u.air === 'chi' ? 'buc' : u.air ? 'ca' : 'dat'; }
+export const trung = (d, e) => d.air === 'chi' ? !!e.k.fly : d.air || !e.k.fly;   // nhân vật d có đánh được quái e không
 for (const u of UNITS) if (TEN[u.id]) u.name = TEN[u.id];
