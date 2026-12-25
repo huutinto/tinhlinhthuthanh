@@ -2,7 +2,7 @@
 // Khớp: "dA" "dB" cả người và đuôi của từng người, "tA" thân trên bạch xà, "head" "la" "ia" đầu, tay cầm kiếm, tay trong; "tB" "head2" "ra" "ib" của thanh xà. "sa" "sb" kiếm, "sp" hai linh xà bay quanh, "dat" vòng sáng dưới đất.
 import { DUOI } from './duoi.js';
 import * as THREE from 'three';
-import { NHIP33 } from './ult.js';
+import { nhip33 } from './ult.js';
 export const PIVOT33 = { body: [0, 0, 0], dA: [-.76, 0, 0], tA: [0, 1.2, 0, 'dA'], head: [0, 1.12, 0, 'tA'], la: [-.5, .84, 0, 'tA'], ia: [.5, .84, 0, 'tA'], sa: [0, -.84, .05, 'la'], dB: [.76, 0, 0], tB: [0, 1.2, 0, 'dB'], head2: [0, 1.12, 0, 'tB'], ra: [.5, .84, 0, 'tB'], ib: [-.5, .84, 0, 'tB'], sb: [0, -.84, .05, 'ra'], sp: [0, 1.5, 0], dat: [0, 0, 0] };
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), GOLD = '#e8b84a', GOLD2 = '#b9852c';
 const flat = pts => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y)); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).toNonIndexed(); };
@@ -75,19 +75,19 @@ export function dang33(J, t, a, side) {
 
 /* ---- tuyệt chiêu Vũ Điệu Song Xà ---- */
 // chỗ đứng của từng người theo thời gian, tính từ vị trí gốc u tới tâm chiêu c. k: -1 bạch xà, 1 thanh xà. Hiệu ứng cũng dùng chung hàm này
-export function choDung(t, k, u, c) {
-  const e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, N = NHIP33, R = 6.2, at = (a, r) => ({ x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r }), tron = (p, q, w) => ({ x: p.x + (q.x - p.x) * w, z: p.z + (q.z - p.z) * w }), nha = { x: u.x, z: u.z }, goc = s => k * PI / 2 - 9.4248 * e((s - N.lao) / (N.tach - N.lao)) * 1.0;
+export function choDung(t, k, u, c, c5) {
+  const e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, N = nhip33(c5), R = 6.2, at = (a, r) => ({ x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r }), tron = (p, q, w) => ({ x: p.x + (q.x - p.x) * w, z: p.z + (q.z - p.z) * w }), nha = { x: u.x, z: u.z }, goc = s => k * PI / 2 - 9.4248 * e((s - N.lao) / (N.tach - N.lao)) * 1.0;
   if (t < N.lao) return { ...nha, y: 0, w: 0 };
   if (t < N.tach) { const w = e((t - N.lao) / .3), a = goc(t), p = tron(nha, at(a, R), w); return { ...p, y: Math.sin(Math.min(1, (t - N.lao) / .3) * PI) * 1.2, w: 1, yaw: a - PI / 2 - .5, xoay: 1 }; }
-  if (t < N.het) { const a = goc(N.tach), w = e((t - N.tach) / .22), p = at(a, R + 2.6 * w); return { ...p, y: 0, w: 1, yaw: a + PI + (1 - e((t - N.tach) / (N.chem - N.tach))) * PI * 2 }; }
+  if (t < N.het) { const a = goc(N.tach), w = e((t - N.tach) / .22), p = at(a, R + 2.6 * w); return { ...p, y: c5 ? 4.6 * Math.sin(Math.max(0, Math.min(1, (t - N.chem + .85) / .85)) ** .85 * PI) : 0, w: 1, yaw: a + PI + (1 - e((t - N.tach) / (N.chem - N.tach))) * PI * 2 }; }
   const w = e((t - N.het) / .32), p = tron(at(goc(N.tach), R + 2.6), nha, w); return { ...p, y: Math.sin(Math.min(1, (t - N.het) / .32) * PI) * 1.2, w: 1 - w, yaw: goc(N.tach) + PI };
 }
 // t: giây từ lúc bấm, th: hướng thân, S: cỡ thân, u và c: chỗ đứng và tâm chiêu. Trả về false khi xong
-export function ult33(J, t, th, S, u, c) {
-  const e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, N = NHIP33, xong = t > N.het + .36, vis = xong || t < N.lao; J.sp.visible = J.dat.visible = vis; if (J.hat) J.hat.visible = vis;
+export function ult33(J, t, th, S, u, c, c5) {
+  const e = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, N = nhip33(c5), xong = t > N.het + .36, vis = xong || t < N.lao; J.sp.visible = J.dat.visible = vis; if (J.hat) J.hat.visible = vis;
   for (const [D, T, O, I, W, k] of [['dA', 'tA', 'la', 'ia', 'sa', -1], ['dB', 'tB', 'ra', 'ib', 'sb', 1]]) {
     if (xong) { J[D].position.set(k * .76, 0, 0); J[D].rotation.set(0, 0, 0); continue; }
-    const p = choDung(t, k, u, c), dx = (p.x - u.x) / S, dz = (p.z - u.z) / S, C = Math.cos(th), Z = Math.sin(th), nha = 1 - p.w; J[D].position.set(k * .76 * nha + dx * C - dz * Z, p.y, dx * Z + dz * C); let y = p.yaw === undefined ? 0 : p.yaw - th; y = Math.atan2(Math.sin(y), Math.cos(y)); J[D].rotation.set(0, y * (p.w || 0), 0);
+    const p = choDung(t, k, u, c, c5), dx = (p.x - u.x) / S, dz = (p.z - u.z) / S, C = Math.cos(th), Z = Math.sin(th), nha = 1 - p.w; J[D].position.set(k * .76 * nha + dx * C - dz * Z, p.y, dx * Z + dz * C); let y = p.yaw === undefined ? 0 : p.yaw - th; y = Math.atan2(Math.sin(y), Math.cos(y)); J[D].rotation.set(0, y * (p.w || 0), 0);
     const gio = e(t / .3) * (1 - e((t - N.lao) / .2)), g2 = e((t - N.tach) / .2) * (1 - e((t - N.chem + .08) / .1)), chem = e((t - N.chem + .08) / .1) * (1 - e((t - N.chem - .35) / .3)), up = Math.max(gio, g2);
     if (up > .01 || chem > .01 || p.xoay) { const q = Math.sin(t * 26 + k) * .5 + .5; J[O].rotation.set(p.xoay ? -1.2 - q * .9 : -.5 - up * 2.4 + chem * -.9, 0, k * (.3 - up * .15)); J[W].rotation.set(p.xoay ? .1 + q * .4 : -.35 + up * .25 + chem * .5, k * .25, 0); J[I].rotation.set(-.9 - up * .5, 0, k * .1); J[T].rotation.set(p.xoay ? .38 : chem * .4 - up * .12, 0, p.xoay ? k * .15 : 0); }
     if (t < N.lao) J[D].rotation.y = k * Math.sin(e(t / N.lao) * PI) * -.35;

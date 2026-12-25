@@ -17,6 +17,8 @@ export const NHIP24 = { ban: .3, vong: .55, mua: 1.2, gian: .14, no: 2.65, r: 12
 export const NHIP28 = { vong: .3, cham: .95, lan: 1.1, toi: .45, het: 2.3 };
 // Vũ Điệu Song Xà (33): lao tới, cột xoáy hiện, khoảng cách giữa các nhát, tách ra hai bên, nhát tuyệt sát, về chỗ, bán kính vùng
 export const NHIP33 = { lao: .75, xoay: 1.0, gian: .12, tach: 2.6, chem: 3.05, het: 3.75, r: 8.5 };
+// Song Xà cấp 5 (Âm Dương Song Xà Trận): sau 12 nhát hai rắn bay lên (bay), đuổi nhau thành vòng âm dương, rồi bổ xuống (bo)
+export const NHIP33R = { lao: .75, xoay: 1.0, gian: .12, tach: 2.6, bay: 2.45, bo: 3.4, chem: 3.75, het: 4.55, r: 8.5 }, nhip33 = c5 => c5 ? NHIP33R : NHIP33;
 // Thạch Trụ Địa Mạch (22): nắm đấm chạm đất, địa mạch chạy, cột đầu trồi, khoảng cách giữa các cột, cột cuối chờ thêm, bán kính cột thường và cột cuối
 export const NHIP22 = { dap: .45, mach: .75, cot: 1.15, gian: .13, cuoi: .22, r: 2.6, rCuoi: 5.5 };
 // Bách Lôi Liên Quyền (11): cú đấm đầu, khoảng cách và số cú, thời gian bay, thu tay, cú kết liễu, nổ, về thế, nửa bề ngang đường đấm, bán kính nổ
@@ -80,8 +82,8 @@ export const ULT = {
   31: { name: 'Nguyệt Thực', cd: 60, m: 1.5, tint: '#08030f', desc: 'Bóng tối phủ cả bản đồ, mọi quái mất 1,5 lần sát thương mỗi giây trong 8 giây.', run: (s, u, D, all) => all.forEach(e => e.dots.set('ult31', { dps: D * 1.5, t: 8, u })) },
   32: { name: 'Mặt Trời Giáng Thế', cd: 60, m: 12, tint: '#ffb020', desc: 'Thả mặt trời xuống giữa đàn quái: gấp 12 sát thương ở tâm nổ, gấp 4 ở phần còn lại của bản đồ.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; s.after(.9, () => s.alive().forEach(e => s.hit(e, D * (Math.hypot(e.x - p.x, e.z - p.z) < 14 ? 12 : 4), u))); } },
-  33: { name: 'Vũ Điệu Song Xà', cd: 40, m: 10, tint: '#0f4a38', desc: 'Song xà xoắn thành cột xoáy cuốn quái vào giữa: 12 nhát, mỗi nhát bằng 1 đòn đánh, rồi hai luồng kiếm khí giao nhau nổ gấp 10 sát thương.',
-        run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }, N = NHIP33, trong = () => near(s.alive(), p, N.r); u.t = Math.max(u.t || 0, N.het + .5); s.after(N.xoay, () => trong().forEach(e => { if (!boss(e)) s.pull(e, c.dead ? e.d : c.d + (e.d - c.d) * .45, 1.2); })); for (let i = 0; i < 12; i++) s.after(N.xoay + .1 + i * N.gian, () => trong().forEach(e => s.hit(e, D, u))); s.after(N.chem, () => trong().forEach(e => s.hit(e, D * 10, u))); } },
+  33: { name: 'Vũ Điệu Song Xà', cd: 40, m: 10, tint: '#0f4a38', desc: 'Song xà xoắn thành cột xoáy cuốn quái vào giữa: 12 nhát, mỗi nhát bằng 1 đòn đánh, rồi hai luồng kiếm khí giao nhau nổ gấp 10 sát thương. Cấp 5: Âm Dương Song Xà Trận, hai rắn bay lên hóa vòng âm dương rồi cùng bổ xuống.',
+        run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }, N = nhip33(u.level >= 5), trong = () => near(s.alive(), p, N.r); u.t = Math.max(u.t || 0, N.het + .5); s.after(N.xoay, () => trong().forEach(e => { if (!boss(e)) s.pull(e, c.dead ? e.d : c.d + (e.d - c.d) * .45, 1.2); })); for (let i = 0; i < 12; i++) s.after(N.xoay + .1 + i * N.gian, () => trong().forEach(e => s.hit(e, D, u))); s.after(N.chem, () => trong().forEach(e => s.hit(e, D * 10, u))); } },
   34: { name: 'Long Mạch Thức Tỉnh', cd: 50, m: 6, tint: '#7a4a10', desc: 'Cột đá trồi lên từ lòng đất rồi nổ tung cả bản đồ: gấp 6 sát thương và choáng 2 giây mọi quái dưới đất (trùm 1 giây). Cấp 5: thằn lằn đá Địa Tích phá đất chui lên bổ xuống cùng cú giáng.',
         run: (s, u, D) => { const g = u.level >= 5 ? NHIP34R.giang : NHIP.giang; u.t = Math.max(u.t || 0, g + 1.9); s.after(g, () => s.alive().filter(e => !e.k.fly).forEach(e => { s.hit(e, D * 6, u); if (!e.dead) stun(e, 2); })); } }, // chờ vụ nổ tan hẳn mới đánh thường lại
   35: { name: 'Hố Đen Tận Thế', cd: 60, m: 9, tint: '#0c0218', desc: 'Hút quái trong vùng rộng vào một điểm rồi nổ, gấp 9 sát thương.',
