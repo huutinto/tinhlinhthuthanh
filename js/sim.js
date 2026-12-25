@@ -199,6 +199,11 @@ export class Sim {
       this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
     } else if (d.kind === 'splash') {
       for (const o of this.enemies) if (ok(o) && Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r) this.strike(u, o, dmg);
+    } else if (d.phan) {                    // phản xạ: trúng mục tiêu chính, cùng lúc đó chọn các con gần nhất quanh nó, mỗi con chỉ dính một lần
+      to[0].uid = e.uid; this.after(d.wind, () => {
+        const phu = this.enemies.filter(o => ok(o) && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 7.4).sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z)).slice(0, d.n - 1);
+        if (!e.dead) this.strike(u, e, dmg); if (!phu.length) return; this.emit('phanXa', { u, tu: { x: e.x, z: e.z, fly: !!e.k.fly }, toi: phu.map(o => ({ uid: o.uid, x: o.x, z: o.z, fly: !!o.k.fly })) }); this.after(.1, () => phu.forEach(o => { if (!o.dead) this.strike(u, o, dmg * d.phan); }));
+      });
     } else if (d.kind === 'chain') {
       let cur = e; const seen = new Set([e]); to = []; let m = dmg;
       for (let i = 0; i < d.n && cur; i++) {

@@ -25,6 +25,8 @@ export const NHIP13 = { nang: .1, mo: .7, xu: 1.25, nhan: 2.35, soi: 2.5, vong: 
 export const NHIP4 = { tu: .15, du: 1.05, toi: 1.6, roi: 2.1, dap: 2.35, het: 3.0, r: 6 };
 // Ác Mộng Tập Thể (29): vòng ma pháp hiện, cổng mở sau lưng, trói quái (bắt đầu choáng), mắt mở trên trời, năng lượng hội tụ, nổ, cổng bắt đầu khép, về thế, bán kính vùng
 export const NHIP29 = { vong: .15, cong: .6, trum: 1.3, mat: 1.45, tu: 2.4, no: 2.8, dong: 3.35, het: 4.1, r: 15 };
+// Vạn Tượng Kính Giới (18): gương lớn hiện sau lưng, các gương nhỏ xếp vòng cung, bắt đầu phóng tia, nổ (lúc này mới gây sát thương, một lần), gương tan, về thế
+export const NHIP18 = { kinh: .25, nhan: .8, tia: 1.4, no: 2.2, tan: 2.5, het: 3.0 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -73,7 +75,8 @@ export const ULT = {
         run: (s, u, D, all, c) => { for (let i = 0; i < 25; i++) s.after(.15 + i * .055, () => { const t = c.dead ? s.alive().filter(e => !e.k.fly && Math.hypot(e.x - c.x, e.z - c.z) < 10)[0] : c; if (t) s.hit(t, D * 1.5, u); }); } },
   15: { name: 'Giấc Ngủ Ngàn Thu', cd: 45, tint: '#22356e', desc: 'Ru ngủ cả vùng rộng trong 5 giây (trùm 2,5 giây).', run: (s, u, D, all, c) => near(all, c, 16).forEach(e => stun(e, 5)) },
   17: { name: 'Phân Thân Tí Hon', cd: 35, m: 2.5, tint: '#6e1c1c', desc: 'Gọi 15 phân thân lao vào quái bất kỳ, mỗi con gấp 2,5 sát thương.', run: (s, u, D) => { for (let i = 0; i < 15; i++) s.after(.35 + i * .07, () => { const l = s.alive(); if (l.length) s.hit(l[Math.floor(s.rng() * l.length)], D * 2.5, u); }); } },
-  18: { name: 'Mê Cung Gương', cd: 45, m: 5, tint: '#1f4a80', desc: 'Bắn 8 tia phản chiếu vào 8 quái khác nhau, mỗi tia gấp 5 sát thương.', run: (s, u, D, all) => all.sort((a, b) => b.hp - a.hp).slice(0, 8).forEach((e, i) => s.after(.3 + i * .08, () => s.hit(e, D * 5, u))) },
+  18: { name: 'Vạn Tượng Kính Giới', cd: 40, m: 6, tint: '#0c4a38', don: NHIP18.no, desc: 'Gọi các gương phản chiếu chính mình cùng phóng tia sáng, hội tụ thành vụ nổ pha lê: gấp 6 sát thương lên mọi quái trên bản đồ, cả quái bay, một lần duy nhất.',
+        run: (s, u, D) => { const N = NHIP18; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.no, () => s.alive().forEach(e => s.hit(e, D * 6, u))); } },
   20: { name: 'Vạn Điệp Quy Tông', cd: 45, m: 1.5, tint: '#4a0f5c', desc: 'Đàn bướm bay tới mọi quái, mỗi giây gấp 1,5 sát thương trong 6 giây.', run: (s, u, D, all) => all.forEach(e => e.dots.set('ult20', { dps: D * 1.5, t: 6, u })) },
   22: { name: 'Thạch Trụ Địa Mạch', cd: 45, m: 2, tint: '#123f3a', desc: 'Nện hai nắm đấm, gọi 9 cột đá trồi dọc đường quái đi: mỗi cột gấp 2 sát thương, cột cuối gấp 5 và choáng 1,5 giây quanh nó.',
         run: (s, u, D, all, c) => { const N = NHIP22, L = s.path.len, giu = d => Math.max(1, Math.min(L - 1, d)), d0 = c.d - 9, pts = Array.from({ length: 9 }, (_, i) => { const p = s.path.at(giu(d0 + i * 2.35)); return { x: p.x, z: p.z }; }), dai = Array.from({ length: 33 }, (_, i) => { const p = s.path.at(giu(d0 + i * .6)); return { x: p.x, z: p.z }; }); u.t = Math.max(u.t || 0, N.cot + 8 * N.gian + N.cuoi + 1.3); s.emit('cotDa', { u, pts, dai });

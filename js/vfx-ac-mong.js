@@ -6,7 +6,8 @@ import { DUOI } from './duoi.js';
 import { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, flat, puff } from './vfx-dia-chan.js';
 import { dan } from './vfx-cung-thu.js';
 export const MONG = { tu: .42, no: .8 };   // cầu tụ xong và rời tay, chạm mục tiêu (bằng wind trong js/data.js)
-const em = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mau = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
+const em = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+export const mau = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
 const DEN = '#1a0a36', TIM = '#5b2bb8', VIO = '#8f55f0', LAV = '#c9a2ff', TR = '#f7eeff';
 
 /* ---- hàm GLSL dùng chung: nhiễu mềm và con mắt mộng (mo: độ mở mí, giữa đồng tử có ngôi sao) ---- */
@@ -15,11 +16,11 @@ const GL = `float bam(vec2 p){ return fract(sin(dot(p, vec2(12.99,78.23)))*43758
   vec4 conMat(vec2 p, float mo, vec2 nhin){ float d = mo*.56*(1. - p.x*p.x) - abs(p.y), tr = smoothstep(0.,.025,d)*step(abs(p.x),1.); vec2 q = p - nhin; float r = length(q), g = atan(q.y, q.x); vec3 c = mix(${mau('#160830')}, ${mau('#4a2196')}, smoothstep(1.,.2,r)); float ir = smoothstep(.40,.37,r);
     vec3 ci = mix(${mau('#e9d6ff')}, ${mau('#7a3ff0')}, smoothstep(.12,.36,r)) + .16*sin(g*22.)*smoothstep(.12,.25,r); c = mix(c, ci, ir); c = mix(c, ${mau('#13062a')}, smoothstep(.19,.165,r)); c = mix(c, vec3(1.), sao(q, .17)); c = mix(c, ${mau('#d9c2ff')}, smoothstep(.03,.0,abs(r - .39)));
     float v = smoothstep(.05,.012,abs(d))*step(abs(p.x),1.)*smoothstep(0.,.12,mo); c = mix(c, ${mau('#efe4ff')}, v); return vec4(c, max(tr, v)); }`;
-const CS = '\n#include <colorspace_fragment>\n';
-const PHANG = 'varying vec2 q; void main(){ q = uv*2. - 1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-const khoi = (geo, fragmentShader, vertexShader, u = {}, o = {}) => new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { t: { value: 0 }, a: { value: 1 }, k: { value: 0 }, ...u }, vertexShader, fragmentShader: `uniform float t, a, k; ${GL} ${fragmentShader}`, ...o }));
+export const CS = '\n#include <colorspace_fragment>\n';
+export const PHANG = 'varying vec2 q; void main(){ q = uv*2. - 1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
+export const khoi = (geo, fragmentShader, vertexShader, u = {}, o = {}) => new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, uniforms: { t: { value: 0 }, a: { value: 1 }, k: { value: 0 }, ...u }, vertexShader, fragmentShader: `uniform float t, a, k; ${GL} ${fragmentShader}`, ...o }));
 // dựng một khối sống trong T giây. f(m, k, u): k từ 0 tới 1, u là uniforms
-const song = (F, m, T, order, f) => { m.renderOrder = order; m.raycast = () => {}; m.frustumCulled = false; const t0 = Math.random() * 20; F.own(m, T, (o, k) => { const u = o.material.uniforms; u.t.value = t0 + k * T; f(o, k, u); }); return m; };
+export const song = (F, m, T, order, f) => { m.renderOrder = order; m.raycast = () => {}; m.frustumCulled = false; const t0 = Math.random() * 20; F.own(m, T, (o, k) => { const u = o.material.uniforms; u.t.value = t0 + k * T; f(o, k, u); }); return m; };
 
 /* ---- cầu ác mộng: vỏ trong, sương xoáy, con mắt thoáng hiện ---- */
 const CAU = new THREE.SphereGeometry(1, 28, 20), VCAU = 'varying vec3 n, p; void main(){ n = normalize(normalMatrix*normal); p = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }';
@@ -53,12 +54,12 @@ const KY = [paint(128, (x, h) => { x.shadowColor = '#8f55f0'; x.shadowBlur = 10;
 
 /* ---- mảnh pha lê và bụi sao văng ra ---- */
 const THOI = new THREE.OctahedronGeometry(1), mpl = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .95 });
-const vang = (F, p, r, n, T, s, mauSac, len = 1) => { const L = Array.from({ length: n }, (_, i) => ({ a: i / n * TAU + rnd(-.3, .3), v: rnd(.55, 1.1), h: rnd(.3, 1.3) * len, s: s * rnd(.6, 1.3), q: rnd(4, 9) })); dan(F, THOI, n, T, (i, t, o) => { const l = L[i], k = t / T, d = r * l.v * ease(k); o.position.set(p.x + Math.cos(l.a) * d, Math.max(.12, p.y + r * l.h * (k * 1.7 - k * k * 1.5)), p.z + Math.sin(l.a) * d); o.rotation.set(t * l.q, l.a, t * l.q * .6); const z = l.s * Math.min(1, (1 - k) * 2.2); o.scale.set(z * .5, z * 1.25, z * .5); }, mpl(mauSac)); };
-const bui = (F, p, r, n, T, s = .1) => { const L = Array.from({ length: n }, () => ({ a: rnd(0, TAU), d: r * Math.sqrt(Math.random()), y: rnd(0, .8), h: rnd(.8, 2), s: s * rnd(.5, 1.3), p: rnd(0, .35) })); dan(F, THOI, n, T, (i, t, o) => { const l = L[i], k = clamp((t / T - l.p) / (1 - l.p)); if (k <= 0) return; o.position.set(p.x + Math.cos(l.a + k) * l.d, p.y + l.y + l.h * k, p.z + Math.sin(l.a + k) * l.d); o.scale.setScalar(l.s * Math.sin(Math.min(1, k * 1.05) * PI)); }, mpl('#dcc2ff')); };
+export const vang = (F, p, r, n, T, s, mauSac, len = 1) => { const L = Array.from({ length: n }, (_, i) => ({ a: i / n * TAU + rnd(-.3, .3), v: rnd(.55, 1.1), h: rnd(.3, 1.3) * len, s: s * rnd(.6, 1.3), q: rnd(4, 9) })); dan(F, THOI, n, T, (i, t, o) => { const l = L[i], k = t / T, d = r * l.v * ease(k); o.position.set(p.x + Math.cos(l.a) * d, Math.max(.12, p.y + r * l.h * (k * 1.7 - k * k * 1.5)), p.z + Math.sin(l.a) * d); o.rotation.set(t * l.q, l.a, t * l.q * .6); const z = l.s * Math.min(1, (1 - k) * 2.2); o.scale.set(z * .5, z * 1.25, z * .5); }, mpl(mauSac)); };
+export const bui = (F, p, r, n, T, s = .1, mauSac = '#dcc2ff') => { const L = Array.from({ length: n }, () => ({ a: rnd(0, TAU), d: r * Math.sqrt(Math.random()), y: rnd(0, .8), h: rnd(.8, 2), s: s * rnd(.5, 1.3), p: rnd(0, .35) })); dan(F, THOI, n, T, (i, t, o) => { const l = L[i], k = clamp((t / T - l.p) / (1 - l.p)); if (k <= 0) return; o.position.set(p.x + Math.cos(l.a + k) * l.d, p.y + l.y + l.h * k, p.z + Math.sin(l.a + k) * l.d); o.scale.setScalar(l.s * Math.sin(Math.min(1, k * 1.05) * PI)); }, mpl(mauSac)); };
 const xoayVong = (F, tocDo) => { const L = F.list[F.list.length - 1]; if (!L) return; const f = L.f; L.f = (k, dt) => { f(k, dt); L.m.rotation.y += tocDo * (dt || 0); }; };
 
 // quầng sáng vừa thả không bị mặt đất cắt ngang
-const noi = F => { const L = F.list[F.list.length - 1]; if (L?.m.material) L.m.material.depthTest = false; };
+export const noi = F => { const L = F.list[F.list.length - 1]; if (L?.m.material) L.m.material.depthTest = false; };
 
 /* ========== ĐÁNH THƯỜNG: MỘNG ẢNH ========== */
 const VANH = new THREE.TorusGeometry(1, .045, 5, 40);

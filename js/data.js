@@ -37,7 +37,7 @@ export const UNITS = [
   U(15,'Ru Ngủ','R','single','#8fc3ff',120,10,1.8,5.4,{stun:.6,stunT:1.2},'60% cơ hội ru quái ngủ.'),
   U(16,'Huyền Âm Nhạc Sư','SR','support','#8cc4f4',230,0,1,5,{haste:.18,skill:'Khúc Nhạc Tăng Tốc'},'Tiểu thư nhạc sư gảy đàn tranh pha lê, tăng 18% tốc độ đánh cho đồng đội trong tầm.'),
   U(17,'Tí Hon','R','single','#ff6a5e',70,8,.7,5,{},'Rẻ, đánh nhanh, hợp mở đầu trận.'),
-  U(18,'Gương Soi','SR','line','#6fb0ff',170,28,1.6,7,{},'Tia phản chiếu tầm xa xuyên hàng.'),
+  U(18,'Lưu Ly','SR','chain','#4fc79a',170,30,1.6,8,{n:3,phan:.6,wind:.35,kieu:'Phản xạ'},'Kính Quang Phản Xạ: bắn đạn ngọc vào 1 con, tia sáng bật sang tối đa 2 con gần đó với 60% sát thương.'),
   U(19,'Hồi Quy','SSR','splash','#a78bd0',260,30,2.2,6,{r:1.8,push:1.6},'Đẩy lùi quái về quãng đường cũ.'),
   U(20,'Dạ Điệp','SR','single','#9a5cff',150,14,1.0,6,{dot:16,dotT:3},'Phấn bướm gây độc liên tục.'),
   U(21,'Tiểu Flan','R','support','#ff9ab5',140,0,1,4.2,{buff:.05,even:true,tiec:true,skill:'Tiệc Ngọt Sức Mạnh'},'Nữ hoàng pudding tí hon, mở tiệc đầu mỗi đợt quái, tăng sát thương đồng đội trong tầm: 5% mỗi cấp, cấp 5 là 25%.'),
