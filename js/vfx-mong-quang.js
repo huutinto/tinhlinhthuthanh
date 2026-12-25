@@ -41,7 +41,7 @@ export function mienCa(F, { u, R }) {
 /* ========== KÝ HIỆU NGỦ TRÊN ĐẦU QUÁI ========== */
 // ai: [[uid, số giây]]
 export function nguGat(F, { ai }) {
-  if (!ai.length) return; const T = Math.max(...ai.map(q => q[1])), P = ai.map(([, l]) => ({ p: V(0, 0, 0), s: 1, l, co: false })), xem = t => ai.forEach(([uid], i) => { const e = F.quai?.(uid), o = P[i]; o.co = !!e && t < o.l; if (o.co) { o.s = Math.min(2.4, e.g.scale.x); o.p.set(e.g.position.x, e.g.position.y + 1.5 * e.g.scale.x + .35, e.g.position.z); } }), q = (o, t) => o.co ? ease(clamp(t / .3)) * (1 - em((t - o.l + .3) / .3)) : 0;
+  if (!ai.length) return; const T = Math.max(...ai.map(q => q[1])), P = ai.map(([, l]) => ({ p: V(0, 0, 0), s: 1, l, co: false })), xem = t => ai.forEach(([uid], i) => { const e = F.quai?.(uid), o = P[i]; o.co = !!e && t < o.l && e.ngu !== 0; if (o.co) { o.s = Math.min(2.4, e.g.scale.x); o.p.set(e.g.position.x, e.g.position.y + 1.5 * e.g.scale.x + .35, e.g.position.z); } }), q = (o, t) => o.co ? ease(clamp(t / .3)) * (1 - em((t - o.l + .3) / .3)) : 0;
   dan(F, LIEM, ai.length, T, (i, t, o) => { if (!i) xem(t); const e = P[i]; o.position.copy(e.p); o.position.y += Math.sin(t * 2 + i) * .1; o.rotation.set(0, Math.sin(t * 1.2 + i) * .5, .5); o.scale.setScalar(.3 * e.s * q(e, t)); }, mat(TRANG));
   dan(F, SAO, ai.length * 3, T, (i, t, o) => { const e = P[Math.floor(i / 3)], a = i % 3 / 3 * TAU + t * 1.6; o.position.copy(e.p).add(V(Math.cos(a) * .56 * e.s, .05 + Math.sin(t * 3 + i) * .08, Math.sin(a) * .56 * e.s)); o.rotation.set(0, t * 2 + i, 0); o.scale.setScalar(.13 * e.s * q(e, t)); }, mat(LAV));
 }

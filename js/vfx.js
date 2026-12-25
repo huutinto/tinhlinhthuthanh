@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { mongDiep, vanDiep } from './vfx-da-diep.js';
 import { bangTien, tuyetVu } from './vfx-tuyet-son.js';
 import { saTien, thienSa } from './vfx-bao-cat.js';
 import { lienHoan, bachLiet } from './vfx-dau-than.js';
@@ -151,7 +152,7 @@ const CAST = {
   17: (F, a, b, c, r, to, u) => tienQuang(F, a, b, u, to[0]),
   18: (F, a, b, c, r, to, u) => kinhQuang(F, a, b, u, to[0]),
   19: (F, a, b, c, r) => { for (let i = 0; i < 4; i++) F.wait(i * .09, () => F.add('ring', i % 2 ? '#ffffff' : c, .55, m => m.position.set(b.x, .3, b.z), (m, k) => { m.scale.setScalar(r * (1 - ease(k)) + .1); m.rotation.y += .1; m.material.opacity = .9 * Math.min(1, k * 4); })); F.twist(b, r * .8, c, { h: 4, n: 5, T: .8, dir: -1, wide: 0 }); F.suck(b, r, '#e8d8ff', 8, .6); },
-  20: (F, a, b, c) => { for (let i = 0; i < 6; i++) { const o = V(rnd(-1, 1), rnd(-.4, 1.4), rnd(-1, 1)), T = rnd(.35, .6), sw = rnd(-1.4, 1.4); for (const s of [1, -1]) F.add('wing', i % 2 ? c : '#e39bff', T, m => m.scale.set(.5 * s, 1, .6), (m, k) => { m.position.lerpVectors(a, b, k).addScaledVector(o, .5 + hump(k)); m.position.x += Math.sin(k * 9 + i) * sw * hump(k); m.rotation.set(.5, Math.atan2(b.x - a.x, b.z - a.z), s * Math.sin(k * 40 + i) * .9); }, .95); } F.wait(.45, () => { F.puff(b, 1.2, c, 5, .9, .4); F.rise(b, 1, '#d6ff8a', { n: 5, geo: 'ball', s: .13, h: 2 }); }); },
+  20: (F, a, b, c, r, to, u) => mongDiep(F, a, b, u, to[0]),
   22: (F, a, b, c, r, to, u) => damDat(F, a, b, r, u),
   23: (F, a, b, c) => { F.beam(a, b, c, 1.7, .5, .5); F.beam(a, b, '#ffffff', .7, .45, 1); F.along(a, b, 6, .025, p => F.add('hoop', '#ffd6ff', .5, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(.7 + 1.3 * ease(k)); m.material.opacity = 1 - k; }, 1)); },
   24: (F, a, b) => banCungThu(F, a, b),
@@ -168,7 +169,7 @@ const CAST = {
   35: (F, a, b, c, r) => { const p = V(b.x, 1.7, b.z); F.shoot(a, p, '#12051f', { s: .45, T: .2, end: () => { F.add('ball', '#0a0312', .9, m => m.position.copy(p), (m, k) => m.scale.setScalar(1.7 * (k < .75 ? ease(k / .75) : (1 - k) * 4)), 1); for (const [q, w] of [[.35, 2.6], [-.3, 3.3]]) F.add('hoop', c, .95, m => { m.position.copy(p); m.rotation.set(PI / 2 + q, 0, 0); }, (m, k) => { m.rotation.z += .3; m.scale.setScalar(w * (1 - k * .6)); m.material.opacity = 1 - k * k; }, 1); F.suck(p, r * 1.1, '#d9a8ff', 18, .8); F.wait(.75, () => { F.ring(b, r, '#ffffff', .35); F.dome(b, r, c, .4, .5); }); } }); },
 };
 const AURA = {
-  7: (F, p) => { for (const c of ['#ff8fc0', '#ffd0e4']) F.rise(p, 2.4, c, { n: 9, geo: 'hex', s: .24, h: 4, T: 1.4 }); },
+  7: () => {}, // HoaChuc trong vfx-bach-hoa.js
   13: (F, p) => { // đom đóm lượn vòng quanh đèn rồi tụ lại thành vàng
     for (let i = 0; i < 9; i++) { const o = i / 9 * 6.283, r0 = 1.6 + i % 3 * .7, h = 1.2 + i % 4 * .8, top = V(p.x, 5.2, p.z); F.add('ball', i % 3 ? '#ffe07a' : '#d8ff9a', 1.7, () => {}, (m, k) => { const q = Math.max(0, (k - .6) / .4), a = o + k * 5, r = r0 * Math.min(1, k * 4); m.position.set(p.x + Math.cos(a) * r, h + Math.sin(k * 9 + i) * .4, p.z + Math.sin(a) * r).lerp(top, ease(q)); m.scale.setScalar(.15 * (1 + Math.sin(k * 30 + i) * .35) * Math.min(1, (1 - k) * 9)); }, .95); }
     F.wait(1.6, () => { F.add('ball', '#fff3b8', .35, m => m.position.set(p.x, 5.2, p.z), (m, k) => { m.scale.setScalar(.3 + k * .9); m.material.opacity = 1 - k; }); F.rise(V(p.x, 0, p.z), .8, '#ffc22e', { n: 4, geo: 'hex', s: .4, h: 5.6, T: .7, spin: 9 }); }); },
@@ -206,7 +207,7 @@ const ULTFX = {
   15: (F, o) => mienCa(F, o),
   17: (F, o) => bocPha(F, o),
   18: (F, o) => vanTuong(F, o),
-  20: (F, { a, c, foes }) => { const L = foes.length ? foes : [c]; for (let i = 0; i < 44; i++) F.wait(i * .022, () => { const e = L[i % L.length], b = V(e.x + rnd(-1, 1), (e.fly ? 4.6 : 1.4) + rnd(-.5, 1), e.z), T = rnd(.8, 1.4), sw = rnd(-6, 6), up = rnd(2, 7), S = rnd(.8, 1.4); for (const s of [1, -1]) F.add('wing', ['#9a5cff', '#e39bff', '#ffd0ff'][i % 3], T, m => m.scale.set(S * s, 1, S * 1.2), (m, k) => { m.position.lerpVectors(a, b, k); m.position.x += Math.sin(k * 6 + i) * sw * hump(k); m.position.y += up * hump(k); m.rotation.set(.5, i + k * 3, s * Math.sin(k * 45 + i) * .9); }, .95); }); for (const e of some(foes)) F.wait(1.1, () => { F.puff(e, 2, '#9a5cff', 3, 1, .4); F.rise(e, 1.4, '#d6ff8a', { n: 3, geo: 'ball', s: .22, h: 3 }); }); },
+  20: (F, o) => vanDiep(F, o),
   22: () => {}, // vẽ trong cotDa, gọi khi biết dãy cột trên đường quái đi
   24: (F, o) => ultCungThu(F, o),
   25: (F, o) => vanBot(F, o),

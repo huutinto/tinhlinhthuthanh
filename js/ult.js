@@ -1,5 +1,5 @@
 // Tuyệt chiêu của mọi nhân vật, trừ 4 con hỗ trợ (7, 16, 21, 36). m: hệ số nhân với sát thương hiện tại, cd: giây hồi chiêu (dùng chung cho mọi bản của cùng nhân vật).
-const boss = e => e.k.boss, stun = (e, t) => { e.stunT = Math.max(e.stunT, boss(e) ? t / 2 : t); e.immune = e.stunT + 1.5; };
+const boss = e => e.k.boss, stun = (e, t) => { e.stunT = Math.max(e.stunT, boss(e) ? t / 2 : t); e.immune = e.stunT + 1.5; e.mong = 0; };
 const near = (list, c, r) => list.filter(e => Math.hypot(e.x - c.x, e.z - c.z) <= r);
 // Long Mạch Thức Tỉnh (34), tính bằng giây từ lúc bấm: vòng ma pháp hiện, cột đá trồi, tay giáng xuống (lúc này mới gây sát thương)
 export const NHIP = { vong: .4, cot: 1.0, giang: 2.0 };
@@ -43,6 +43,8 @@ export const NHIP14 = { no: [.36, .52, .84, 1.1, 1.52], het: 2 };
 export const NHIP30 = { van: .15, xoay: .35, cot: [.6, .8, 1], khep: 1.55, no: 1.95, cuoi: 2.3, het: 3, dot: [.95, 1.4, 1.95, 2.35] };
 // Tuyết Vũ (26): bông tuyết quanh người, vòng băng lan ra, giây chạm của 3 đợt tinh thể, về thế
 export const NHIP26 = { bong: .1, vong: .4, dot: [1.05, 1.45, 1.85], het: 2.5 };
+// Vạn Điệp Mộng Cảnh (20): bướm lớn hiện, tách đàn, tới nơi, trăng hiện, quái ngủ, bay lên, về thế
+export const NHIP20 = { lon: .2, tach: .75, toi: 1.3, trang: 1.2, ngu: 1.6, len: 2.0, het: 2.5 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -97,7 +99,8 @@ export const ULT = {
         run: (s, u, D, all, c) => { const N = NHIP17; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.no, () => { const t = c.dead ? s.alive().sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z))[0] : c; if (t) s.hit(t, D * 100 / 18, u); }); } },
   18: { name: 'Vạn Tượng Kính Giới', cd: 40, m: 6, tint: '#0c4a38', don: NHIP18.no, desc: 'Gọi các gương phản chiếu chính mình cùng phóng tia sáng, hội tụ thành vụ nổ pha lê: gấp 6 sát thương lên mọi quái trên bản đồ, cả quái bay, một lần duy nhất.',
         run: (s, u, D) => { const N = NHIP18; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.no, () => s.alive().forEach(e => s.hit(e, D * 6, u))); } },
-  20: { name: 'Vạn Điệp Quy Tông', cd: 45, m: 1.5, tint: '#4a0f5c', desc: 'Đàn bướm bay tới mọi quái, mỗi giây gấp 1,5 sát thương trong 6 giây.', run: (s, u, D, all) => all.forEach(e => e.dots.set('ult20', { dps: D * 1.5, t: 6, u })) },
+  20: { name: 'Vạn Điệp Mộng Cảnh', cd: 50, tint: '#3a1a6a', local: true, tam: 1, desc: 'Đàn bướm đen tím bay tới mọi quái trong tầm đánh, cả quái bay: 150% sát thương rồi ru ngủ 3 giây. Quái đang ngủ trúng đòn khác sẽ tỉnh ngay, trùm không bị ngủ.',
+        run: (s, u, D) => { const N = NHIP20; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.ngu, () => { const l = near(s.alive(), u, u.s.range); l.forEach(e => s.hit(e, D * 1.5, u)); const ai = l.filter(e => !e.dead && !boss(e) && !(e.immune > 0)); ai.forEach(e => { stun(e, 3); e.mong = 1; }); if (ai.length) s.emit('ngu', { u, ai: ai.map(e => [e.uid, 3]) }); }); } },
   22: { name: 'Thạch Trụ Địa Mạch', cd: 45, m: 2, tint: '#123f3a', desc: 'Nện hai nắm đấm, gọi 9 cột đá trồi dọc đường quái đi: mỗi cột gấp 2 sát thương, cột cuối gấp 5 và choáng 1,5 giây quanh nó.',
         run: (s, u, D, all, c) => { const N = NHIP22, L = s.path.len, giu = d => Math.max(1, Math.min(L - 1, d)), d0 = c.d - 9, pts = Array.from({ length: 9 }, (_, i) => { const p = s.path.at(giu(d0 + i * 2.35)); return { x: p.x, z: p.z }; }), dai = Array.from({ length: 33 }, (_, i) => { const p = s.path.at(giu(d0 + i * .6)); return { x: p.x, z: p.z }; }); u.t = Math.max(u.t || 0, N.cot + 8 * N.gian + N.cuoi + 1.3); s.emit('cotDa', { u, pts, dai });
           pts.forEach((p, i) => { const last = i === 8; s.after(N.cot + i * N.gian + (last ? N.cuoi : 0) + .05, () => near(s.alive(), p, last ? N.rCuoi : N.r).filter(e => !e.k.fly).forEach(e => { s.hit(e, D * (last ? 5 : 2), u); if (last && !e.dead) stun(e, 1.5); })); }); } },

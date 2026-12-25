@@ -172,6 +172,7 @@ export class Sim {
   hit(e, dmg, u, quiet) {           // quiet: sát thương độc, không bị giáp chặn
     if (e.dead) return;
     if (e.shield > 0 && !quiet) { e.shield--; this.emit('block', { e }); return; }
+    if (e.mong) { e.mong = 0; if (e.stunT > 0) { e.stunT = 0; e.immune = Math.min(e.immune || 0, 1.5); this.emit('tinh', { uid: e.uid }); } }   // giấc mộng của Dạ Điệp: trúng đòn khác là tỉnh
     const real = Math.min(e.hp, dmg); e.hp -= dmg; if (u) u.dealt += real;
     if (!quiet) this.emit('hit', { e, dmg, crit: false });
     if (e.hp <= 0) this.kill(e);
@@ -185,7 +186,7 @@ export class Sim {
     const d = u.d;
     if (d.crit && this.rng() < d.crit) { dmg *= 2; this.emit('crit', { e }); }
     if (d.slow && d.slow >= e.slow) { e.slow = d.slow * (e.k.boss ? .5 : 1); e.slowT = d.slowT; }
-    if (d.stun && this.rng() < d.stun * (e.k.boss ? .3 : 1) && !(e.immune > 0)) { e.stunT = d.stunT; e.immune = d.stunT + 1.5; }
+    if (d.stun && this.rng() < d.stun * (e.k.boss ? .3 : 1) && !(e.immune > 0)) { e.stunT = d.stunT; e.immune = d.stunT + 1.5; e.mong = 0; }
     if (d.push && !(e.pushCd > 0)) { e.d = Math.max(0, e.d - d.push * (e.k.boss ? .25 : 1)); e.pushCd = 3; }
     if (d.anMon) this.anMon(e, u.s.dot * this.boost(u), d.dotT, u, true); else if (d.dot) e.dots.set(u.uid, { dps: u.s.dot * this.boost(u), t: d.dotT, u });
     this.hit(e, dmg, u);
@@ -249,7 +250,7 @@ export class Sim {
       if (e.dead) continue;
       if (e.k.heal && e.stunT <= 0 && (e.healT -= dt) <= 0) { e.healT = 1.2; this.emit('heal', { e }); for (const o of this.enemies) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 8) o.hp = Math.min(o.max, o.hp + o.max * e.k.heal * (o.k.boss ? .15 : 1)); }
       if ((e.slowT -= dt) <= 0) e.slow = 0;
-      e.stunT -= dt;
+      e.stunT -= dt; if (e.stunT <= 0) e.mong = 0;
       if (e.pull) { e.d += (e.pull.to - e.d) * Math.min(1, dt * 5); if ((e.pull.t -= dt) <= 0) e.pull = null; } else if (e.stunT <= 0) e.d += e.k.spd * (1 - e.slow) * dt;
       Object.assign(e, this.path.at(e.d));
       if (e.d >= this.path.len) {
