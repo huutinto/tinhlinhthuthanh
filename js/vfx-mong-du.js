@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { V, PI, TAU, paint, radial } from './vfx-dia-chan.js';
 import { MAT_CONG, DIEM } from './mong-du.js';
-const T = { value: 0 }, GIO = { value: 0 }, mau = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
-const DAU = { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp };   // như THAN trong js/models.js: vòng sát đất không vẽ đè lên
+export const T = { value: 0 }, GIO = { value: 0 }, mau = h => { const c = new THREE.Color(h); return `vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4)).join()})`; };
+export const DAU = { stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp };   // như THAN trong js/models.js: vòng sát đất không vẽ đè lên
 /* ---- váy: bầu trời đêm thêu bạc. Bề ngang tấm vải là một vòng quanh người, bề dọc từ eo (trên) xuống gấu ---- */
 const seed = n => { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 const DEM = paint(1024, (x, h) => {
@@ -25,7 +25,7 @@ const DINH = `attribute vec3 k; uniform float t, lac, gio; varying vec3 K, w, e;
 const CHUNG = `uniform float t, gio; varying vec3 K, w, e; vec3 phap(){ return normalize(cross(dFdx(w), dFdy(w))); } float vien(){ return pow(1. - abs(normalize(cross(dFdx(e), dFdy(e))).z), 2.); }
   float sang(vec3 N){ return .62 + .5*max(dot(N, normalize(vec3(.35,.75,.55))), 0.) + .16*N.y; } float bam(vec2 p){ return fract(sin(dot(p, vec2(12.99,78.23)))*43758.5); }
   float nhieu(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(bam(i), bam(i + vec2(1,0)), f.x), mix(bam(i + vec2(0,1)), bam(i + vec2(1,1)), f.x), f.y); }`;
-const lam = (than, o = {}, lac = 0, u = {}) => new THREE.ShaderMaterial({ uniforms: { t: T, gio: GIO, lac: { value: lac }, ...u }, vertexShader: DINH, fragmentShader: `${CHUNG} ${Object.keys(u).map(k => k === 'm' ? 'uniform sampler2D m;' : `uniform float ${k};`).join(' ')} void main(){ ${than}\n#include <colorspace_fragment>\n}`, side: 2, ...o });
+export const lam = (than, o = {}, lac = 0, u = {}) => new THREE.ShaderMaterial({ uniforms: { t: T, gio: GIO, lac: { value: lac }, ...u }, vertexShader: DINH, fragmentShader: `${CHUNG} ${Object.keys(u).map(k => k === 'm' ? 'uniform sampler2D m;' : `uniform float ${k};`).join(' ')} void main(){ ${than}\n#include <colorspace_fragment>\n}`, side: 2, ...o });
 const VOAN = { transparent: true, depthWrite: false };
 let CL; const chatLieu = () => CL ||= {
   // tóc: đen tuyền, violet, lavender ở đuôi; sợi sáng chạy dọc từ chân tới ngọn

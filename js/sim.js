@@ -194,7 +194,7 @@ export class Sim {
   attack(u) {
     const list = this.targets(u); if (!list.length) return false;
     const e = this.pick(u, list), d = u.d, dmg = u.s.dmg * this.boost(u), ok = o => !o.dead && (d.air || !o.k.fly);
-    let to = [{ x: e.x, z: e.z, ...(d.don && this.don(e, d.wind)), fly: e.k.fly }];
+    let to = [{ x: e.x, z: e.z, ...(d.don && this.don(e, d.wind)), fly: e.k.fly, uid: e.uid }];
     if (d.wind && d.kind === 'splash') {   // đòn chậm: vung tay trước, sát thương rơi đúng lúc chạm đất
       this.after(d.wind, () => { for (const o of [...this.enemies]) if (ok(o) && (o === e || Math.hypot(o.x - to[0].x, o.z - to[0].z) <= d.r)) this.strike(u, o, dmg); });
     } else if (d.kind === 'splash') {
@@ -218,7 +218,7 @@ export class Sim {
         if (ok(o) && k > -.3 && k <= r && Math.abs((o.x - u.x) * dz - (o.z - u.z) * dx) < 1.8) { if (!d.wind) { this.strike(u, o, dmg); continue; } const t = Math.max(0, k) / r * .3; trung.push({ x: o.x, z: o.z, fly: !!o.k.fly, t }); this.after(d.wind + t, () => { if (!o.dead) this.strike(u, o, dmg); }); }   // lưỡi gió bay .3 giây hết tầm
       }
       to = [{ x: u.x + dx * r, z: u.z + dz * r, ...(d.wind && { trung }) }];
-    } else this.strike(u, e, dmg);
+    } else if (d.wind) this.after(d.wind, () => { if (!e.dead) this.strike(u, e, dmg); }); else this.strike(u, e, dmg);
     this.emit('attack', { u, to }); return true;
   }
   step(dt) {

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { mocLinh, vanMoc } from './vfx-moc-linh.js';
 import { khucNhac } from './vfx-huyen-am.js';
 import { denPhuQuy, niuChan } from './vfx-den.js';
 import { phongNhan, phongLuan } from './vfx-gio.js';
@@ -128,7 +129,7 @@ const CAST = {
   2: (F, a, b) => chemThanAnh(F, a, b),
   3: (F, a, b, c, r) => { const g = V(a.x, .2, a.z), e = V(b.x, .2, b.z); for (let i = 0; i < 3; i++) F.add('ball', i ? c : '#e8fbff', .5, m => { m.position.copy(g); m.lookAt(e); }, (m, k) => { m.position.lerpVectors(g, e, Math.max(0, k - i * .06)); m.scale.set(r * .75, (2.4 - i * .5) * hump(Math.min(1, k * .8 + .15)), .8); m.material.opacity = (i ? .7 : .95) * (1 - k * k * .7); }, .8, i ? null : () => { F.ring(b, r, '#e8fbff', .6); F.ring(b, r * .8, c, .6, 'disc', .55); F.rise(b, r * .8, c, { n: 12, geo: 'ball', s: .24, h: 3.4, T: .6 }); }); },
   4: (F, a, b, c, r, to, u) => muaRoi(F, a, b, r, u),
-  5: (F, a, b, c) => { const g = V(a.x, 0, a.z), e = V(b.x, 0, b.z); F.along(g, e, 5, .035, p => F.spikes(p, .1, '#7a5230', 1, 1.1, .5, .3)); F.wait(.18, () => { F.spikes(e, 1.5, c, 8, 3.4, .9, .32); F.twist(e, 1.2, '#7a5230', { h: 2.6, n: 4, T: .8, wide: 0 }); F.rise(e, 1.2, '#b6f27a', { n: 6, s: .16, h: 2.5 }); }); },
+  5: (F, a, b, c, r, to, u) => mocLinh(F, a, b, u, to[0]),
   6: (F, a, b, c, r) => { F.shoot(a, b, '#ffffff', { s: .3, T: .2, end: () => { F.dome(b, r, c, .9, .5); F.add('hoop', '#ffffff', .9, m => { m.position.set(b.x, 1.6, b.z); m.rotation.x = PI / 2; }, (m, k) => { m.scale.setScalar(r * (1 - ease(k)) + .1); m.position.y = 1.6; m.material.opacity = 1 - k; }, 1); F.ring(b, r, '#ffffff', .8); } }); },
   8: (F, a, b, c, r) => { F.ring(b, r, c, 1.2, 'disc', .5); F.add('ring', '#ffe9a8', 1.3, m => m.position.set(b.x, .3, b.z), (m, k) => { m.scale.setScalar(r * Math.min(1, k * 5)); m.material.opacity = 1 - k * k; }, 1); for (let i = 0; i < 12; i++) F.add('box', '#ffe9a8', 1.3, m => { const q = i / 12 * 6.283; m.position.set(b.x + Math.cos(q) * r * .82, .32, b.z + Math.sin(q) * r * .82); m.rotation.y = -q; }, (m, k) => { m.scale.set(i % 3 ? .5 : 1, .06, .16); m.material.opacity = 1 - k * k; }, 1); for (const [l, w, v] of [[.75, .22, 9], [.5, .34, 1.6]]) F.add('box', '#ffffff', 1.3, m => m.scale.set(l * r, .08, w), (m, k) => { const q = -k * v; m.rotation.y = -q; m.position.set(b.x + Math.cos(q) * l * r / 2, .4, b.z + Math.sin(q) * l * r / 2); m.material.opacity = 1 - k * k; }, 1); F.twist(b, r * .7, c, { h: 3, n: 4, T: 1.1, dir: -1 }); },
   9: (F, a, b, c, r, to, u) => vungTa(F, a, b, r, u),
@@ -186,7 +187,7 @@ const ULTFX = {
   35: (F, { c }) => { const p = V(c.x, 4.5, c.z); F.add('ball', '#05010a', 2, m => m.position.copy(p), (m, k) => m.scale.setScalar(4.6 * (k < .65 ? ease(k / .65) : Math.max(0, (1 - k) / .35))), 1); for (let i = 0; i < 4; i++) F.add('hoop', i % 2 ? '#ffffff' : '#a13dff', 2, m => { m.position.copy(p); m.rotation.set(PI / 2 + (i - 1.5) * .22, 0, 0); }, (m, k) => { m.rotation.z += .25; m.scale.setScalar((6 + i * 2.2) * Math.min(1, k * 5) * (1 - k * k * .8)); m.material.opacity = 1 - k * k; }, 1); for (let i = 0; i < 4; i++) F.wait(i * .28, () => F.suck(c, 20, i % 2 ? '#d9a8ff' : '#5a2f90', 22, 1)); F.wait(1.3, () => { F.dome(c, 20, '#a13dff', .9, .6); F.dome(c, 12, '#ffffff', .5, .9); F.ring(c, 24, '#ffffff', .8); F.burst(p, '#a13dff', 26, 12); F.quake?.(.9); }); },
   1: () => {}, // vẽ trong phongLuan, gọi khi biết đoạn đường bánh xe gió lăn qua
   4: (F, o) => daiVuChau(F, o),
-  5: (F, { c, foes }) => { F.ring(c, 15, '#b6f27a', 1); F.spikes(c, 13, '#7a5230', 20, 9, 1.7, .9); F.spikes(c, 11, '#5fbf4a', 16, 6.5, 1.8, .7); for (const e of some(foes)) if (Math.hypot(e.x - c.x, e.z - c.z) < 14) F.twist(e, 1.8, '#5fbf4a', { h: 4, n: 5, T: 1.8, wide: 0 }); F.rise(c, 12, '#d8ff9a', { n: 26, s: .35, h: 9, T: 1.6 }); F.quake?.(.6); },
+  5: (F, o) => vanMoc(F, o),
   9: (F, o) => nenTa(F, o),
   10: (F, { c }) => { for (let i = 0; i < 3; i++) F.wait(i * .35, () => { F.puff(c, 11 + i * 3, i % 2 ? '#8fe08a' : '#8d7ae0', 11, 2.6, .34); }); F.rise(c, 15, '#c8ffc0', { n: 34, geo: 'ball', s: .35, h: 7, T: 2.4 }); for (let i = 0; i < 2; i++) F.wait(.4 + i * .3, () => { const p = V(c.x, 7, c.z); for (const [x, y, w] of [[0, 0, 2.6], [-1, .3, .75], [1, .3, .75]]) F.add('ball', w > 1 ? '#d9ffd0' : '#1f1238', 1.3, () => {}, (m, k) => { m.position.copy(F.eye).sub(p).setLength(w > 1 ? 0 : 2.4).add(p); m.position.x += x * 1.1; m.position.y += y + k * 2; m.scale.setScalar(w * Math.min(1, k * 5)); m.material.opacity = (w > 1 ? .4 : .7) * Math.min(1, (1 - k) * 3); }, .5); }); },
   11: (F, o) => bachLoi(F, o),

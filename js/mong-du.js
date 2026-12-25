@@ -8,7 +8,7 @@ const DEM = '#150d26', DEM2 = '#24163f', THAN_ = '#34205c', VIO = '#5b2fae', TIM
 const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 
 /* ---- mặt cong có tọa độ riêng. k = (dọc 0..1, ngang 0..1, pha) ---- */
-class Mat { constructor() { this.P = []; this.K = []; this.I = []; } get n() { return this.P.length / 3; }
+export class Mat { constructor() { this.P = []; this.K = []; this.I = []; } get n() { return this.P.length / 3; }
   // dải: lọn tóc hoặc dải lụa chạy theo đường cong. w(t): nửa bề rộng, det: độ dẹt
   dai(pts, w, { n = 18, m = 6, det = .5, pha = 0, ra = V(0, 0, 1) } = {}) { const C = new THREE.CatmullRomCurve3(pts.map(p => V(...p))), o = this.n; for (let i = 0; i <= n; i++) { const t = i / n, p = C.getPointAt(t), T = C.getTangentAt(t), s = V(0, 0, 0).crossVectors(T, ra); if (s.length() < .1) s.crossVectors(T, V(1, 0, 0)); s.normalize(); const u = V(0, 0, 0).crossVectors(s, T).normalize(), q = w(t); for (let j = 0; j <= m; j++) { const a = j / m * 2 * PI; p.toArray(this.P, this.P.length); const l = this.P.length - 3; for (let c = 0; c < 3; c++) this.P[l + c] += s.getComponent(c) * Math.cos(a) * q + u.getComponent(c) * Math.sin(a) * q * det; this.K.push(t, j / m, pha); } } this.luoi(o, n, m); return this; }
   luoi(o, n, m) { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = o + i * (m + 1) + j, b = a + m + 1; this.I.push(a, b, a + 1, b, b + 1, a + 1); } }
@@ -100,7 +100,7 @@ export function mongDu(f) {
 
 /* ---- tay tự tìm tới điểm T (tính trong khớp thân), pha vào dáng đang có theo w ---- */
 const XUONG = V(0, -1, 0), DAI = .44, CANG = .62, _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
-const tay = (J, e, T, w, xoe = 1) => { if (w <= 0) return; const A = J[e > 0 ? 'ra' : 'la'], B = J[e > 0 ? 'rb' : 'lb'], d = T.clone().sub(A.position), L = Math.max(.25, Math.min(DAI + CANG - .02, d.length())); d.normalize(); const h = V(e * .8 * xoe, -.8, -.5); h.addScaledVector(d, -h.dot(d)).normalize(); const c = Math.max(-1, Math.min(1, (DAI * DAI + L * L - CANG * CANG) / (2 * DAI * L))), k = V(0, 0, 0).addScaledVector(d, DAI * c).addScaledVector(h, DAI * Math.sqrt(1 - c * c)); _q.setFromUnitVectors(XUONG, k.clone().normalize()); const g = d.multiplyScalar(L).sub(k).normalize().applyQuaternion(_q.clone().invert()); _p.setFromUnitVectors(XUONG, g); A.quaternion.slerp(_q, w); B.quaternion.slerp(_p, w); };
+export const tay = (J, e, T, w, xoe = 1) => { if (w <= 0) return; const A = J[e > 0 ? 'ra' : 'la'], B = J[e > 0 ? 'rb' : 'lb'], d = T.clone().sub(A.position), L = Math.max(.25, Math.min(DAI + CANG - .02, d.length())); d.normalize(); const h = V(e * .8 * xoe, -.8, -.5); h.addScaledVector(d, -h.dot(d)).normalize(); const c = Math.max(-1, Math.min(1, (DAI * DAI + L * L - CANG * CANG) / (2 * DAI * L))), k = V(0, 0, 0).addScaledVector(d, DAI * c).addScaledVector(h, DAI * Math.sqrt(1 - c * c)); _q.setFromUnitVectors(XUONG, k.clone().normalize()); const g = d.multiplyScalar(L).sub(k).normalize().applyQuaternion(_q.clone().invert()); _p.setFromUnitVectors(XUONG, g); A.quaternion.slerp(_q, w); B.quaternion.slerp(_p, w); };
 const em = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 /* ---- dáng: lơ đãng như đang mơ, tay phải ngửa nâng quầng mộng, tay trái buông ra sau ---- */
 export function dang29(J, t, a) {

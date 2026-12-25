@@ -24,7 +24,7 @@ export const UNITS = [
   U(2,'Thần Ảnh','SSR','single','#8a5cff',260,95,1.5,6,{crit:.3},'Đòn đơn cực mạnh, 30% chí mạng gấp đôi.'),
   U(3,'Thủy Triều','SSR','splash','#5cc8ff',270,38,1.3,6.2,{r:2.2,slow:.2,slowT:1.5},'Sóng lớn gây nổ lan và làm chậm.'),
   U(4,'Mưa Ngâu','R','splash','#7fb4ff',120,11,1.2,5.6,{r:1.7,wind:.55,don:true},'Gọi đám mây nhỏ bay tới trút mưa lên nhóm quái.'),
-  U(5,'Cổ Mộc','SR','single','#5fbf4a',150,24,1.3,5.6,{stun:.35,stunT:.9},'Rễ cây có 35% cơ hội trói chân.'),
+  U(5,'Thanh Đằng','SR','single','#5fbf4a',150,25,1.8,8,{air:false,wind:.4},'Mộc Linh Xuyên Kích: gọi dây leo mọc dưới chân quái, phóng gai gỗ vào 1 mục tiêu mặt đất.'),
   U(6,'Lặng Thinh','SSR','splash','#a99be0',250,26,2.0,5.8,{r:2.3,stun:.6,stunT:1},'Vùng im lặng làm choáng cả nhóm.'),
   U(7,'Bách Hoa','SR','support','#ff8fc0',220,0,1,5,{buff:.18},'Tăng 18% sát thương đồng đội trong tầm.'),
   U(8,'Lão Thời Gian','UR','splash','#5f8dff',420,60,2.0,7,{r:3,slow:.5,slowT:2.5},'Bẻ cong thời gian, làm chậm 50% diện rộng.'),
