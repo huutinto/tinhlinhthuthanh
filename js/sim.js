@@ -179,9 +179,14 @@ export class Sim {
     if (d.slow && d.slow >= e.slow) { e.slow = d.slow * (e.k.boss ? .5 : 1); e.slowT = d.slowT; }
     if (d.stun && this.rng() < d.stun * (e.k.boss ? .3 : 1) && !(e.immune > 0)) { e.stunT = d.stunT; e.immune = d.stunT + 1.5; }
     if (d.push && !(e.pushCd > 0)) { e.d = Math.max(0, e.d - d.push * (e.k.boss ? .25 : 1)); e.pushCd = 3; }
-    if (d.dot) e.dots.set(u.uid, { dps: u.s.dot * this.boost(u), t: d.dotT, u });
+    if (d.anMon) this.anMon(e, u.s.dot * this.boost(u), d.dotT, u, true); else if (d.dot) e.dots.set(u.uid, { dps: u.s.dot * this.boost(u), t: d.dotT, u });
     this.hit(e, dmg, u);
     if (d.exec && !e.dead && !e.k.boss && e.hp < e.max * d.exec) { this.emit('exec', { e }); u.dealt += e.hp; this.kill(e); }
+  }
+  // Ăn Mòn: mỗi con quái chỉ có một tầng, mỗi giây một nhịp. noi: đòn đánh nối dài thêm thời gian (tối đa 12 giây), tuyệt chiêu chỉ làm mới
+  anMon(e, dps, t, u, noi) {
+    const o = e.dots.get('anMon'); if (!o) { e.dots.set('anMon', { dps, t, u }); return; } if (dps >= o.dps) { o.dps = dps; o.u = u; }
+    const le = o.t - Math.ceil(o.t) + 1; o.t = noi ? o.t + t : Math.max(o.t, t - 1 + le); while (o.t > 12.001) o.t--;
   }
   targets(u) {
     const r = u.s.range;
@@ -232,7 +237,7 @@ export class Sim {
     for (const e of this.enemies) {
       if (e.dead) continue;
       e.pushCd = (e.pushCd || 0) - dt; e.immune = (e.immune || 0) - dt;
-      for (const [k, o] of e.dots) { this.hit(e, o.dps * dt, o.u, true); if ((o.t -= dt) <= 0) e.dots.delete(k); }
+      for (const [k, o] of e.dots) { if (k === 'anMon') { const cu = Math.ceil(o.t - 1e-6); o.t -= dt; if (Math.ceil(o.t - 1e-6) < cu) { this.emit('anMon', { e, dmg: o.dps }); this.hit(e, o.dps, o.u, true); } if (o.t <= 1e-6) e.dots.delete(k); if (e.dead) break; continue; } this.hit(e, o.dps * dt, o.u, true); if ((o.t -= dt) <= 0) e.dots.delete(k); }
       if (e.dead) continue;
       if (e.k.heal && e.stunT <= 0 && (e.healT -= dt) <= 0) { e.healT = 1.2; this.emit('heal', { e }); for (const o of this.enemies) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.z - e.z) < 8) o.hp = Math.min(o.max, o.hp + o.max * e.k.heal * (o.k.boss ? .15 : 1)); }
       if ((e.slowT -= dt) <= 0) e.slow = 0;

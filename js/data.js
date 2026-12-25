@@ -29,7 +29,7 @@ export const UNITS = [
   U(7,'Bách Hoa','SR','support','#ff8fc0',220,0,1,5,{buff:.18},'Tăng 18% sát thương đồng đội trong tầm.'),
   U(8,'Lão Thời Gian','UR','splash','#5f8dff',420,60,2.0,7,{r:3,slow:.5,slowT:2.5},'Bẻ cong thời gian, làm chậm 50% diện rộng.'),
   U(9,'Lực Sĩ','R','splash','#b8794a',110,42,1.6,4,{r:1.4,air:false,wind:.36},'Vung tạ thép tầm gần, lan nhẹ sang quái sát bên, không đánh quái bay.'),
-  U(10,'Sương Mù','SR','splash','#b8b4ff',170,8,1.4,5.6,{r:2,dot:10,dotT:3},'Sương độc bào mòn máu theo thời gian.'),
+  U(10,'Vụ Ảnh','SR','single','#c3cbd9',170,15,2,9,{wind:.5,dot:5,dotT:4,anMon:true},'Thực Vụ Ăn Mòn: phóng luồng sương quấn lấy 1 mục tiêu, để lại vết ăn mòn tiếp tục gây sát thương.'),
   U(11,'Lôi Quyền','SR','chain','#28c8ff',180,19,1.2,5,{n:4,wind:.32},'Cú đấm điện nện một con rồi lan sang 3 con gần đó.'),
   U(12,'Xóa Sổ','SSR','single','#b06bff',280,60,1.7,6,{exec:.12},'Xóa luôn quái thường còn dưới 12% máu.'),
   U(13,'Đom Đóm','SR','farm','#ffc24a',150,0,1,2,{gold:32},'Thầy đom đóm đội mũ sao, gom ánh đèn thành vàng sau mỗi đợt quái. Tạo hình gốc: @roly_wwc.'),

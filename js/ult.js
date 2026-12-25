@@ -29,6 +29,8 @@ export const NHIP29 = { vong: .15, cong: .6, trum: 1.3, mat: 1.45, tu: 2.4, no: 
 export const NHIP18 = { kinh: .25, nhan: .8, tia: 1.4, no: 2.2, tan: 2.5, het: 3.0 };
 // Vạn Mộc Giáng Lâm (5): khép tay, lá xoay quanh người, cổ thụ mọc sau lưng, rễ ngầm phát sáng, rễ trồi lên (lúc này mới gây sát thương, một lần), hoa nở và sóng lan, cổ thụ tan, về thế
 export const NHIP5 = { khep: .1, la: .35, cay: .8, re: 1.65, troi: 2.5, hoa: 2.74, tan: 2.95, het: 3.5 };
+// Vạn Vật Tiêu Tán (10): vòng ma pháp hiện, sương bùng ra, đợt sát thương đầu, khoảng cách và số đợt, sương co lại thành xoáy, về thế
+export const NHIP10 = { vong: .25, bung: .45, dau: .9, gian: .62, n: 5, co: 3.45, het: 4.1 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -67,7 +69,8 @@ export const ULT = {
   9:  { name: 'Tạ Nện Địa Chấn', cd: 40, m: 10, tint: '#3a2416', local: true, tam: 1.25, desc: 'Nện tạ xuống đất: gấp 10 sát thương ngay chỗ đập, sóng nửa vòng lan ra trước gấp 5. Không trúng quái bay.',
         run: (s, u, D, all, c) => { const N = NHIP9, l = Math.hypot(c.x - u.x, c.z - u.z) || 1, dx = (c.x - u.x) / l, dz = (c.z - u.z) / l, tam = { x: u.x + dx * N.xa, z: u.z + dz * N.xa }, da = new Set(); u.t = Math.max(u.t || 0, N.het + .1); const dat = () => s.alive().filter(e => !e.k.fly && !da.has(e));
           s.after(N.dap, () => near(dat(), tam, N.rTam).forEach(e => { da.add(e); s.hit(e, D * 10, u); })); for (let i = 1; i <= 6; i++) s.after(N.dap + i / 6 * N.lan, () => dat().forEach(e => { const x = e.x - u.x, z = e.z - u.z; if (Math.hypot(x, z) <= N.xa + (N.r - N.xa) * i / 6 && x * dx + z * dz > .25 * Math.hypot(x, z)) { da.add(e); s.hit(e, D * 5, u); } })); } },
-  10: { name: 'Màn Sương Tử Khí', cd: 45, m: 2, tint: '#3b2f6b', desc: 'Sương độc phủ vùng rất rộng, mỗi giây gấp 2 sát thương trong 6 giây.', run: (s, u, D, all, c) => near(all, c, 20).forEach(e => e.dots.set('ult10', { dps: D * 2, t: 6, u })) },
+  10: { name: 'Vạn Vật Tiêu Tán', cd: 50, m: 5 / 3, tint: '#2c2140', desc: 'Tan thành biển sương phủ kín bản đồ: 5 đợt sương xuyên qua mọi quái đất và quái bay, mỗi đợt gấp 1,67 sát thương, kèm Ăn Mòn 4 giây.',
+        run: (s, u, D) => { const N = NHIP10, a = u.s.dot * s.boost(u); u.t = Math.max(u.t || 0, N.het + .1); for (let i = 0; i < N.n; i++) s.after(N.dau + i * N.gian, () => s.alive().forEach(e => { s.anMon(e, a, u.d.dotT, u); s.hit(e, D * 5 / 3, u); })); } },
   11: { name: 'Bách Lôi Liên Quyền', cd: 45, m: 8, tint: '#0c2f5c', local: true, tam: 1.5, desc: 'Bảy cú đấm điện xuyên cả hàng quái phía trước, mỗi cú bằng 1 đòn đánh, rồi một cú kết liễu nổ gấp 8 sát thương và choáng 1 giây.',
         run: (s, u, D, all, c) => { const N = NHIP11, p = { x: c.x, z: c.z }, l = Math.hypot(c.x - u.x, c.z - u.z) || 1, dx = (c.x - u.x) / l, dz = (c.z - u.z) / l, xa = Math.max(4, l) + N.r * .55; u.t = Math.max(u.t || 0, N.het + .2);
           for (let i = 0; i < N.n; i++) s.after(N.dam + i * N.gian + N.bay * .8, () => s.alive().forEach(e => { const k = (e.x - u.x) * dx + (e.z - u.z) * dz; if (k > -.5 && k < xa + 1 && Math.abs((e.x - u.x) * dz - (e.z - u.z) * dx) < N.rong) s.hit(e, D, u); })); s.after(N.no, () => near(s.alive(), p, N.r).forEach(e => { s.hit(e, D * 8, u); if (!e.dead) stun(e, 1); })); } },

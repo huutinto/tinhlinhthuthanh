@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { thucVu, tieuTan } from './vfx-bien-suong.js';
 import { mocLinh, vanMoc } from './vfx-moc-linh.js';
 import { khucNhac } from './vfx-huyen-am.js';
 import { denPhuQuy, niuChan } from './vfx-den.js';
@@ -133,7 +134,7 @@ const CAST = {
   6: (F, a, b, c, r) => { F.shoot(a, b, '#ffffff', { s: .3, T: .2, end: () => { F.dome(b, r, c, .9, .5); F.add('hoop', '#ffffff', .9, m => { m.position.set(b.x, 1.6, b.z); m.rotation.x = PI / 2; }, (m, k) => { m.scale.setScalar(r * (1 - ease(k)) + .1); m.position.y = 1.6; m.material.opacity = 1 - k; }, 1); F.ring(b, r, '#ffffff', .8); } }); },
   8: (F, a, b, c, r) => { F.ring(b, r, c, 1.2, 'disc', .5); F.add('ring', '#ffe9a8', 1.3, m => m.position.set(b.x, .3, b.z), (m, k) => { m.scale.setScalar(r * Math.min(1, k * 5)); m.material.opacity = 1 - k * k; }, 1); for (let i = 0; i < 12; i++) F.add('box', '#ffe9a8', 1.3, m => { const q = i / 12 * 6.283; m.position.set(b.x + Math.cos(q) * r * .82, .32, b.z + Math.sin(q) * r * .82); m.rotation.y = -q; }, (m, k) => { m.scale.set(i % 3 ? .5 : 1, .06, .16); m.material.opacity = 1 - k * k; }, 1); for (const [l, w, v] of [[.75, .22, 9], [.5, .34, 1.6]]) F.add('box', '#ffffff', 1.3, m => m.scale.set(l * r, .08, w), (m, k) => { const q = -k * v; m.rotation.y = -q; m.position.set(b.x + Math.cos(q) * l * r / 2, .4, b.z + Math.sin(q) * l * r / 2); m.material.opacity = 1 - k * k; }, 1); F.twist(b, r * .7, c, { h: 3, n: 4, T: 1.1, dir: -1 }); },
   9: (F, a, b, c, r, to, u) => vungTa(F, a, b, r, u),
-  10: (F, a, b, c, r) => { F.puff(b, r * 1.05, c, 9, 1.4, .42); F.puff(b, r * .8, '#8fe08a', 5, 1.2, .3); F.rise(b, r * .8, '#c8ffc0', { n: 6, geo: 'ball', s: .14, h: 2.4 }); },
+  10: (F, a, b, c, r, to, u) => thucVu(F, a, b, u, to[0]),
   11: (F, a, b, c, r, to, u) => loiKich(F, a, b, to, u),
   12: (F, a, b, c) => { F.shoot(a, b, '#ffffff', { geo: 'box', s: .8, sy: .5, sz: 1.2, T: .18, spin: 14, end: () => { for (let i = 0; i < 18; i++) { const x = (i % 3 - 1) * .8, y = Math.floor(i / 6) * .85 + .5, z = (Math.floor(i / 3) % 2 - .5) * .9; F.add('box', i % 2 ? '#ffffff' : c, rnd(.4, .9), m => m.position.set(b.x + x, y, b.z + z), (m, k) => { m.scale.setScalar(.72 * (1 - k)); m.position.y = y + k * 1.6; }, .9); } } }); },
   14: (F, a, b, c, r, to, u) => { u.sw = -(u.sw || 1); const s = V(u.sw * .9, .3, 0); F.fist(a.clone().add(s), b.clone().add(V(u.sw * .2, rnd(-.2, .6), 0)), c, .85, .08); F.wait(.08, () => { F.add('octa', '#fff0b8', .15, m => m.position.copy(b), (m, k) => m.scale.setScalar(1.1 * (1 - k)), 1); F.burst(b, c, 3, 3); }); },
@@ -189,7 +190,7 @@ const ULTFX = {
   4: (F, o) => daiVuChau(F, o),
   5: (F, o) => vanMoc(F, o),
   9: (F, o) => nenTa(F, o),
-  10: (F, { c }) => { for (let i = 0; i < 3; i++) F.wait(i * .35, () => { F.puff(c, 11 + i * 3, i % 2 ? '#8fe08a' : '#8d7ae0', 11, 2.6, .34); }); F.rise(c, 15, '#c8ffc0', { n: 34, geo: 'ball', s: .35, h: 7, T: 2.4 }); for (let i = 0; i < 2; i++) F.wait(.4 + i * .3, () => { const p = V(c.x, 7, c.z); for (const [x, y, w] of [[0, 0, 2.6], [-1, .3, .75], [1, .3, .75]]) F.add('ball', w > 1 ? '#d9ffd0' : '#1f1238', 1.3, () => {}, (m, k) => { m.position.copy(F.eye).sub(p).setLength(w > 1 ? 0 : 2.4).add(p); m.position.x += x * 1.1; m.position.y += y + k * 2; m.scale.setScalar(w * Math.min(1, k * 5)); m.material.opacity = (w > 1 ? .4 : .7) * Math.min(1, (1 - k) * 3); }, .5); }); },
+  10: (F, o) => tieuTan(F, o),
   11: (F, o) => bachLoi(F, o),
   13: (F, o) => denPhuQuy(F, o),
   14: (F, { a, c }) => { const b = V(c.x, 1.5, c.z); for (let i = 0; i < 25; i++) F.wait(.1 + i * .055, () => { const s = a.clone().add(V(rnd(-3, 3), rnd(-1, 4), rnd(-2, 2))); F.fist(s, b.clone().add(V(rnd(-1, 1), rnd(-.6, 1.4), 0)), i % 3 ? '#ff5b4d' : '#ffb347', 1.7, .1); F.add('octa', '#fff0b8', .2, m => m.position.copy(b).add(V(rnd(-1.4, 1.4), rnd(-1, 1.6), 1)), (m, k) => m.scale.setScalar(1.9 * (1 - k)), 1); }); F.wait(1.55, () => { F.ring(c, 8, '#ffe3b0', .5); F.burst(b, '#ff5b4d', 22, 9); F.quake?.(.5); }); },
