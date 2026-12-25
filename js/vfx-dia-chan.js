@@ -25,7 +25,7 @@ const FLAT = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
 
 const flat = (F, p, map, r, T, y, order, f, blending = THREE.NormalBlending) => { const m = new THREE.Mesh(FLAT.clone(), basic({ map: map(), blending, polygonOffset: true, polygonOffsetFactor: -4, ...(y < .6 && DUOI) })); m.position.set(p.x, y, p.z); m.rotation.y = rnd(0, TAU); m.renderOrder = order; F.own(m, T, (o, k) => { const [s, op] = f(k); o.scale.setScalar(Math.max(.01, r * s)); o.material.opacity = op; }); };
 const puff = (F, p, map, color, T, order, f, blending = THREE.NormalBlending) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: map(), color, transparent: true, depthWrite: false, blending, rotation: rnd(0, TAU) })); m.renderOrder = order; m.position.copy(p); const g = (k, dt) => { const [s, op] = f(m, k, dt); m.scale.setScalar(Math.max(.01, s)); m.material.opacity = op; }; g(0, 0); F.gan(m); F.list.push({ m, own: true, t: 0, T, f: g }); };
-export { V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, facet, solid, flat, puff };
+export { scorch, web, outer, SLAB, ROCK, FMAT, cracks, wall, V, PI, TAU, rnd, ease, clamp, paint, radial, soft, smoke, basic, facet, solid, flat, puff };
 // vòng lửa: từng lưỡi lửa thon nhọn mọc quanh viền, uốn cong và ngả ra ngoài
 function crown(F, p, r, T, H, cols, seed, order, lean, K = 17) {
   const S = 6, P = new Float32Array(K * (S + 1) * 6), C = [], I = [], cc = cols.map(c => new THREE.Color(c)), L = Array.from({ length: K }, (_, i) => ({ a: (i + rnd(-.3, .3)) / K * TAU, h: rnd(.35, 1) ** 1.3 + (i % 4 === 0 ? .35 : 0), w: rnd(.75, 1.35), b: rnd(-1, 1), f: rnd(5, 9) }));

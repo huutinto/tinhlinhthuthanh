@@ -1,8 +1,14 @@
 // Tuyệt chiêu của mọi nhân vật, trừ 4 con hỗ trợ (7, 16, 21, 36). m: hệ số nhân với sát thương hiện tại, cd: giây hồi chiêu (dùng chung cho mọi bản của cùng nhân vật).
 const boss = e => e.k.boss, stun = (e, t) => { e.stunT = Math.max(e.stunT, boss(e) ? t / 2 : t); e.immune = e.stunT + 1.5; e.mong = 0; };
 const near = (list, c, r) => list.filter(e => Math.hypot(e.x - c.x, e.z - c.z) <= r);
+// Vạn Lưu Hải Uyên (3): dang tay, vòng nước hiện, nước bay lên, xoáy hình thành, khối nước giữa xoáy, đẩy tay, sóng bắt đầu dâng, giây sóng dâng xong (dang2), giây sóng quét hết đường, vòng nước khép, vỡ, tan, về thế
+export const NHIP3 = { dang: .35, vong: .4, bay: .15, khoi: .75, day: 1.75, nem: 1.85, roi: .4, het: 3.4 };
+// cấp 5: ba dòng nước nhập thành thủy long, rồng cuộn thành cầu nước rồi lao xuống. rong: lúc rồng hiện ra
+export const NHIP3R = { dang: .35, vong: .4, bay: .1, rong: .35, khoi: 1.45, day: 2.3, nem: 2.45, roi: .5, het: 4.2 }, nhip3 = u => u.level >= 5 ? NHIP3R : NHIP3;
 // Long Mạch Thức Tỉnh (34), tính bằng giây từ lúc bấm: vòng ma pháp hiện, cột đá trồi, tay giáng xuống (lúc này mới gây sát thương)
 export const NHIP = { vong: .4, cot: 1.0, giang: 2.0 };
+// Trấn Nguyên cấp 5: vòng trấn địa, đất nứt, thằn lằn đá chui lên, dựng thân, gầm, giáng xuống, tan rã
+export const NHIP34R = { vong: .25, nut: .4, chui: .85, dung: 1.55, gam: 1.95, giang: 2.6, tan: 3.4, het: 4.3 };
 // Ngàn Nhát Bóng Đêm (2): hiện ra giữa bầy quái, nhát đầu, khoảng cách giữa các nhát, nhát kết, bán kính vòng
 export const NHIP2 = { hien: .35, chem: .8, gian: .11, xong: 1.95, r: 7 };
 // Mưa Tên (24): bắn lên trời, vòng phép mở, đợt tên đầu, khoảng cách giữa các đợt, lúc vòng phép tan, bán kính vùng
@@ -48,8 +54,17 @@ export const NHIP20 = { lon: .2, tach: .75, toi: 1.3, trang: 1.2, ngu: 1.6, len:
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
-  3:  { name: 'Đại Hồng Thủy', cd: 45, m: 4, tint: '#0a5a9c', desc: 'Sóng thần quét cả bản đồ: gấp 4 sát thương và cuốn quái lùi lại.',
-        run: (s, u, D, all) => all.forEach(e => s.after(.5, () => { s.hit(e, D * 4, u); s.pull(e, e.d - (boss(e) ? 3 : 10), .8); })) },
+  3:  { name: 'Vạn Lưu Hải Uyên', cd: 55, tint: '#0e6fa8', local: true, tam: 10 / 11, desc: 'Nước xoắn quanh người bay lên tụ thành cầu nước khổng lồ, rơi xuống bầy quái gây 350% sát thương trong tầm chiêu, cả quái bay, rồi dội thành một đợt sóng đẩy lùi quái và làm chậm 50% trong 4 giây (trùm lùi ít hơn, chậm 20% trong 2 giây). Cấp 5: dòng nước hóa thành thủy long.',
+        run: (s, u, D, all, c, at) => { const N = nhip3(u), c5 = u.level >= 5, R = u.s.range * 10 / 11; u.t = Math.max(u.t || 0, N.het + .1); u.huy = (u.huy || 0) + 1; s.after(N.nem, () => {
+          // cầu nước rơi ngay trước con dẫn đầu, nên sóng dội ra là đẩy cả bầy ngược về phía sau
+          const l = near(s.alive(), u, R), dau = l.length ? l.reduce((a, b) => b.d > a.d ? b : a) : null, q = dau ? s.path.at(Math.min(s.path.len, dau.d + dau.k.spd * (1 - (dau.slow || 0)) * N.roi + 1.2)) : at, p = { x: q.x, z: q.z };
+          s.emit('songThan', { uid: u.uid, x: p.x, z: p.z, nem: true });
+          s.after(N.roi, () => {
+            const v = near(s.alive(), u, R), r = v.map(e => Math.hypot(e.x - p.x, e.z - p.z)), L = Math.max(13, ...r.map(k => k + 3)), T = Math.min(1.05, .5 + L / 60), luc = r.map(k => k < 4 ? 0 : +(T * (1 - (1 - k / L) ** (1 / 1.6))).toFixed(3));
+            s.emit('songThan', { uid: u.uid, c5, x: p.x, z: p.z, ux: u.x, uz: u.z, L, T, ai: v.map((e, i) => [e.uid, luc[i]]) });
+            v.forEach((e, i) => s.after(luc[i], () => { if (e.dead) return; const b = boss(e), m = b ? .2 : .5; if (m >= e.slow || e.slowT <= 0) { e.slow = m; e.slowT = b ? 2 : 4; } s.hit(e, D * 3.5, u); if (!e.dead) s.pull(e, e.d - (b ? 3 : 9), .8); }));
+          });
+        }); } },
   6:  { name: 'Thế Giới Câm Lặng', cd: 45, tint: '#5a4f8c', desc: 'Mọi quái trên bản đồ bị choáng 4 giây (trùm 2 giây).', run: (s, u, D, all) => all.forEach(e => stun(e, 4)) },
   8:  { name: 'Ngưng Đọng Thời Gian', cd: 60, m: 3, tint: '#10306e', desc: 'Đóng băng thời gian cả bản đồ 6 giây (trùm 3 giây), khi tan gây gấp 3 sát thương.',
         run: (s, u, D, all) => { all.forEach(e => { stun(e, 6); s.after(3, () => s.hit(e, D * 3, u)); }); } },
@@ -67,8 +82,8 @@ export const ULT = {
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; s.after(.9, () => s.alive().forEach(e => s.hit(e, D * (Math.hypot(e.x - p.x, e.z - p.z) < 14 ? 12 : 4), u))); } },
   33: { name: 'Vũ Điệu Song Xà', cd: 40, m: 10, tint: '#0f4a38', desc: 'Song xà xoắn thành cột xoáy cuốn quái vào giữa: 12 nhát, mỗi nhát bằng 1 đòn đánh, rồi hai luồng kiếm khí giao nhau nổ gấp 10 sát thương.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }, N = NHIP33, trong = () => near(s.alive(), p, N.r); u.t = Math.max(u.t || 0, N.het + .5); s.after(N.xoay, () => trong().forEach(e => { if (!boss(e)) s.pull(e, c.dead ? e.d : c.d + (e.d - c.d) * .45, 1.2); })); for (let i = 0; i < 12; i++) s.after(N.xoay + .1 + i * N.gian, () => trong().forEach(e => s.hit(e, D, u))); s.after(N.chem, () => trong().forEach(e => s.hit(e, D * 10, u))); } },
-  34: { name: 'Long Mạch Thức Tỉnh', cd: 50, m: 6, tint: '#7a4a10', desc: 'Cột đá trồi lên từ lòng đất rồi nổ tung cả bản đồ: gấp 6 sát thương và choáng 2 giây mọi quái dưới đất (trùm 1 giây).',
-        run: (s, u, D) => { u.t = Math.max(u.t || 0, NHIP.giang + 1.9); s.after(NHIP.giang, () => s.alive().filter(e => !e.k.fly).forEach(e => { s.hit(e, D * 6, u); if (!e.dead) stun(e, 2); })); } }, // chờ vụ nổ tan hẳn mới đánh thường lại
+  34: { name: 'Long Mạch Thức Tỉnh', cd: 50, m: 6, tint: '#7a4a10', desc: 'Cột đá trồi lên từ lòng đất rồi nổ tung cả bản đồ: gấp 6 sát thương và choáng 2 giây mọi quái dưới đất (trùm 1 giây). Cấp 5: thằn lằn đá Địa Tích phá đất chui lên bổ xuống cùng cú giáng.',
+        run: (s, u, D) => { const g = u.level >= 5 ? NHIP34R.giang : NHIP.giang; u.t = Math.max(u.t || 0, g + 1.9); s.after(g, () => s.alive().filter(e => !e.k.fly).forEach(e => { s.hit(e, D * 6, u); if (!e.dead) stun(e, 2); })); } }, // chờ vụ nổ tan hẳn mới đánh thường lại
   35: { name: 'Hố Đen Tận Thế', cd: 60, m: 9, tint: '#0c0218', desc: 'Hút quái trong vùng rộng vào một điểm rồi nổ, gấp 9 sát thương.',
         run: (s, u, D, all, c) => { const d = c.d; near(all, c, 20).forEach(e => { s.pull(e, boss(e) ? e.d : d, 1.3); s.after(1.3, () => s.hit(e, D * 9, u)); }); } },
   1:  { name: 'Phong Luân', cd: 40, m: 6, tint: '#4a3d22', desc: 'Cơn gió dưới chân lớn thành bánh xe gió lăn dọc đường quái, trúng 4 nhát mỗi nhát nửa đòn đánh, rồi nén lại và nổ gấp 6 sát thương.',

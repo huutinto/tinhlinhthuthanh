@@ -8,6 +8,7 @@ export const TEN = {
 export const ANH = {
   1: 'assets/ava/01.webp',
   2: 'assets/ava/02.webp',
+  3: 'assets/ava/03.webp',
   4: 'assets/ava/04.webp',
   5: 'assets/ava/05.webp',
   7: 'assets/ava/07.webp',

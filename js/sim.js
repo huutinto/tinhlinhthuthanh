@@ -225,6 +225,10 @@ export class Sim {
         cur = this.enemies.filter(o => ok(o) && !seen.has(o) && Math.hypot(o.x - x, o.z - z) < 7.4).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
         if (cur) seen.add(cur);
       }
+    } else if (d.xuyen) {                   // mũi nước xuyên thẳng: con đang nhắm và con gần nó nhất trên cùng đường bay, cùng độ cao (đất với đất, bay với bay); trúng lần lượt từ gần tới xa
+      const l = Math.hypot(e.x - u.x, e.z - u.z) || 1, dx = (e.x - u.x) / l, dz = (e.z - u.z) / l, k = o => (o.x - u.x) * dx + (o.z - u.z) * dz;
+      const them = this.enemies.filter(o => o !== e && ok(o) && !!o.k.fly === !!e.k.fly && k(o) > .3 && k(o) <= u.s.range && Math.abs((o.x - u.x) * dz - (o.z - u.z) * dx) < 1.8).sort((a, b) => Math.abs(k(a) - l) - Math.abs(k(b) - l)).slice(0, d.xuyen - 1), hang = [e, ...them].sort((a, b) => k(a) - k(b)), k0 = k(hang[0]);
+      to = hang.map(o => ({ x: o.x, z: o.z, fly: o.k.fly, uid: o.uid, tre: o === hang[0] ? 0 : Math.min(.13, .03 + (k(o) - k0) / 90) })); const huy = u.huy || 0; hang.forEach((o, i) => this.after(d.wind + to[i].tre, () => { if (!o.dead && (u.huy || 0) === huy) this.strike(u, o, dmg); }));
     } else if (d.kind === 'line') {
       const l = Math.hypot(e.x - u.x, e.z - u.z) || 1, dx = (e.x - u.x) / l, dz = (e.z - u.z) / l, r = u.s.range, trung = [];
       for (const o of this.enemies) {
