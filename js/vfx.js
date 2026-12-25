@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { BOX, lam } from './world.js';
 import { mongAnh, acMong, giamCam } from './vfx-ac-mong.js';
 import { kinhQuang, phanXa, vanTuong } from './vfx-kinh.js';
+import { bangTien, tuyetVu } from './vfx-tuyet-son.js';
+import { saTien, thienSa } from './vfx-bao-cat.js';
 import { lienHoan, bachLiet } from './vfx-dau-than.js';
 import { thuyPhien, vanBot } from './vfx-thuy-phien.js';
 import { mongQuang, mienCa, nguGat } from './vfx-mong-quang.js';
@@ -154,11 +156,11 @@ const CAST = {
   23: (F, a, b, c) => { F.beam(a, b, c, 1.7, .5, .5); F.beam(a, b, '#ffffff', .7, .45, 1); F.along(a, b, 6, .025, p => F.add('hoop', '#ffd6ff', .5, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(.7 + 1.3 * ease(k)); m.material.opacity = 1 - k; }, 1)); },
   24: (F, a, b) => banCungThu(F, a, b),
   25: (F, a, b, c, r, to, u) => thuyPhien(F, a, b, u, to[0]),
-  26: (F, a, b, c, r) => { F.fall(b, r, '#ffffff', { n: 18, geo: 'octa', s: [.17, .17, .17], h: 6, T: .9, spin: 5 }); F.wait(.15, () => { F.spikes(b, r * .9, c, 8, 2.8, 1, .5); F.ring(b, r, '#eaf7ff', .9, 'disc', .55); }); },
+  26: (F, a, b, c, r, to, u) => bangTien(F, a, b, u, to[0]),
   27: (F, a, b, c) => F.along(a, b, 7, .045, (p, i) => { for (const s of [1, .6]) F.add('hoop', s === 1 ? c : '#ffffff', .4, m => { m.position.copy(p); m.lookAt(b.clone().add(V(0, .001, 0))); }, (m, k) => { m.scale.setScalar(s * (.8 + i * .16) * (.6 + .7 * k)); m.material.opacity = 1 - k; }, 1); }),
   28: (F, a, b, c, r, to, u) => tiaDien(F, a, b, r, to, u),
   29: (F, a, b, c, r, to, u) => mongAnh(F, a, b, r, u, to[0].y > 3),
-  30: (F, a, b, c, r) => { F.twist(b, r * .95, c, { h: 7, n: 10, T: 1.1 }); F.puff(b, r, '#d9b071', 6, .9, .35); F.suck(b, r, '#a8763c', 10, .9); },
+  30: (F, a, b, c, r, to, u) => saTien(F, a, b, u, to[0]),
   31: (F, a, b, c, r) => { F.shoot(a, V(b.x, 5.5, b.z), '#1a0c30', { s: .9, T: .25, end: () => { F.add('ball', '#12071f', .5, () => {}, (m, k) => { m.position.set(b.x, 5.5 * (1 - k * k) + .4, b.z); m.scale.setScalar(1.1 + k * .5); }, .95, () => { F.dome(b, r, '#1a0c30', .8, .75); F.ring(b, r, c, .8); F.spikes(b, r, '#2b1450', 9, 4, .9, .4); F.rise(b, r * .8, c, { n: 10, s: .22, h: 4.5 }); }); F.add('arc', '#cbb8ff', .55, m => m.position.set(b.x, 6.8, b.z), (m, k) => { m.lookAt(F.eye); m.scale.setScalar(1.8); m.material.opacity = 1 - k; }, 1); } }); },
   32: (F, a, b, c, r, to) => { F.add('ball', '#fff3b0', .5, m => m.position.set(a.x, a.y + 3.6, a.z), (m, k) => { m.scale.setScalar(1.1 * hump(Math.min(1, k + .1))); }, 1); const s = V(a.x, a.y + 3.6, a.z); let p = s; to.forEach((t, i) => { const q = p; F.wait(i * .045, () => { F.beam(q, t, c, .5, .35); F.beam(q, t, '#ffffff', .18, .35); F.pillar(t, 1, c, 13, .55, .6); F.ring(t, 1.7, '#fff3b0', .45); F.rise(t, .8, '#fff3b0', { n: 3, s: .16, h: 2.6, T: .6 }); }); p = t; }); },
   33: (F, a, b, c, r, to, u) => kiemSongXa(F, a, b, u.ben || 1),
@@ -208,9 +210,9 @@ const ULTFX = {
   22: () => {}, // vẽ trong cotDa, gọi khi biết dãy cột trên đường quái đi
   24: (F, o) => ultCungThu(F, o),
   25: (F, o) => vanBot(F, o),
-  26: (F, { c, dome, foes }) => { F.ring(c, dome, '#eaf7ff', 2.4, 'disc', .6); F.ring(c, dome, '#ffffff', 1); F.fall(c, Math.min(24, dome), '#ffffff', { n: 60, geo: 'octa', s: [.32, .32, .32], h: 14, T: 1.8, spin: 5 }); F.wait(.4, () => { F.spikes(c, Math.min(16, dome), '#a9d8ff', 20, 8, 1.8, 1.1); for (const e of some(foes)) F.spikes(e, 1.8, '#e4f6ff', 5, 4, 1.8, .6); F.quake?.(.5); }); },
+  26: (F, o) => tuyetVu(F, o),
   28: (F, o) => ultEldon(F, o),
-  30: (F, { c }) => { F.twist(c, 14, '#e8bd62', { h: 18, n: 16, T: 2 }); F.twist(c, 8, '#fff0c0', { h: 18, n: 9, T: 1.8, dir: -1 }); F.puff(c, 14, '#d9b071', 10, 2, .4); for (let i = 0; i < 3; i++) F.wait(i * .3, () => F.suck(c, 17, '#a8763c', 20, 1.1)); F.wait(1, () => { F.ring(c, 16, '#ffe6b0', .7); F.quake?.(.5); }); },
+  30: (F, o) => thienSa(F, o),
 };
 export const hasUlt = id => !!ULTFX[id];
 export const hasFx = id => !!(CAST[id] || AURA[id]);

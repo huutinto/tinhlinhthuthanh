@@ -39,6 +39,10 @@ export const NHIP15 = { trang: .12, sao: .25, song: .7, lan: .45, het: 1.5 };
 export const NHIP25 = { nang: .7, bay: .95, no: [1.4, 1.7, 2], het: 2.5 };
 // Bách Liệt Võ Kỹ (14): giây trúng của 5 đòn, về thế
 export const NHIP14 = { no: [.36, .52, .84, 1.1, 1.52], het: 2 };
+// Thiên Sa Giáng Thế (30): vân cát, vòng xoáy trên cao, ba cột cát, khép tay, bão bùng, đợt cuối, về thế; dot: giây gây sát thương
+export const NHIP30 = { van: .15, xoay: .35, cot: [.6, .8, 1], khep: 1.55, no: 1.95, cuoi: 2.3, het: 3, dot: [.95, 1.4, 1.95, 2.35] };
+// Tuyết Vũ (26): bông tuyết quanh người, vòng băng lan ra, giây chạm của 3 đợt tinh thể, về thế
+export const NHIP26 = { bong: .1, vong: .4, dot: [1.05, 1.45, 1.85], het: 2.5 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -101,8 +105,10 @@ export const ULT = {
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP24.no + .4); for (let i = 0; i < 10; i++) s.after(NHIP24.mua + i * NHIP24.gian, () => near(s.alive(), p, NHIP24.r).forEach(e => s.hit(e, D * .8, u))); } },
   25: { name: 'Vạn Bọt Thủy Tinh', cd: 40, tint: '#4f9cc4', local: true, tam: 1, desc: 'Thả hàng chục bong bóng xà phòng vỡ thành 3 đợt lên mọi quái trong tầm đánh, cả quái bay: mỗi đợt 40% sát thương, tổng 120%.',
         run: (s, u, D) => { const N = NHIP25; u.t = Math.max(u.t || 0, N.het + .1); N.no.forEach(t => s.after(t, () => near(s.alive(), u, u.s.range).forEach(e => s.hit(e, D * .4, u)))); } },
-  26: { name: 'Kỷ Băng Hà', cd: 50, m: 4, tint: '#5aa0d8', desc: 'Đóng băng cả bản đồ: gấp 4 sát thương, làm chậm 60% trong 6 giây (trùm 30%).', run: (s, u, D, all) => all.forEach(e => { e.slow = boss(e) ? .3 : .6; e.slowT = 6; s.after(.5, () => s.hit(e, D * 4, u)); }) },
+  26: { name: 'Tuyết Vũ', cd: 45, tint: '#7fa6bf', local: true, tam: 1, desc: 'Tinh thể băng rơi thành 3 đợt lên mọi quái trong tầm đánh, cả quái bay: mỗi đợt 70% sát thương, tổng 210%.',
+        run: (s, u, D) => { const N = NHIP26; u.t = Math.max(u.t || 0, N.het + .1); N.dot.forEach(t => s.after(t, () => near(s.alive(), u, u.s.range).forEach(e => s.hit(e, D * .7, u)))); } },
   28: { name: 'Xung Điện Lôi', cd: 40, m: 8, tint: '#0d2f66', local: true, tam: 1.5, desc: 'Vòng xung điện lan sát đất quanh mình, xa gấp rưỡi tầm đánh: sét đánh từ đất lên mọi quái chạm phải, gấp 8 sát thương.',
         run: (s, u, D) => { const R = u.s.range * 1.5, da = new Set(); u.t = Math.max(u.t || 0, NHIP28.het + .3); for (let i = 1; i <= 10; i++) s.after(NHIP28.lan + i / 10 * NHIP28.toi, () => s.alive().forEach(e => { if (da.has(e) || Math.hypot(e.x - u.x, e.z - u.z) > R * i / 10) return; da.add(e); s.emit('xung', { x: e.x, z: e.z, fly: !!e.k.fly }); s.hit(e, D * 8, u); })); } },
-  30: { name: 'Cuồng Phong Sa Mạc', cd: 45, m: 5, tint: '#8a5a1c', desc: 'Bão cát hút quái về giữa, gấp 5 sát thương và làm chậm 40% trong 4 giây.', run: (s, u, D, all, c) => { const d = c.d; near(all, c, 14).forEach(e => { s.pull(e, boss(e) ? e.d : d, 1); e.slow = Math.max(e.slow, .4); e.slowT = 4; s.after(1, () => s.hit(e, D * 5, u)); }); } },
+  30: { name: 'Thiên Sa Giáng Thế', cd: 50, tint: '#9a6a28', local: true, tam: 1, desc: 'Gọi vòng xoáy và cột cát rồi dồn thành bão: 4 đợt lên mọi quái trong tầm đánh, cả quái bay, mỗi đợt 65% sát thương, tổng 260%.',
+        run: (s, u, D) => { const N = NHIP30; u.t = Math.max(u.t || 0, N.het + .1); N.dot.forEach(t => s.after(t, () => near(s.alive(), u, u.s.range).forEach(e => s.hit(e, D * .65, u)))); } },
 };
