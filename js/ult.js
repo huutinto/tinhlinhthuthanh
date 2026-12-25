@@ -23,6 +23,8 @@ export const NHIP1 = { tach: 1.15, di: .3, quet: 1.25, tu: 2.35, nen: 2.75, no: 
 export const NHIP13 = { nang: .1, mo: .7, xu: 1.25, nhan: 2.35, soi: 2.5, vong: 2.8, het: 3.8, cham: 5 };
 // Đại Vũ Châu (4): bắt đầu tụ nước, giọt nước đủ lớn và bay đi, tới trên đầu quái, bắt đầu rơi, chạm đất, về thế, bán kính nổ
 export const NHIP4 = { tu: .15, du: 1.05, toi: 1.6, roi: 2.1, dap: 2.35, het: 3.0, r: 6 };
+// Ác Mộng Tập Thể (29): vòng ma pháp hiện, cổng mở sau lưng, trói quái (bắt đầu choáng), mắt mở trên trời, năng lượng hội tụ, nổ, cổng bắt đầu khép, về thế, bán kính vùng
+export const NHIP29 = { vong: .15, cong: .6, trum: 1.3, mat: 1.45, tu: 2.4, no: 2.8, dong: 3.35, het: 4.1, r: 15 };
 export const ULT = {
   2:  { name: 'Ngàn Nhát Bóng Đêm', cd: 40, m: 2, tint: '#1a0830', desc: 'Lặn vào bóng tối, hiện ra cạnh con quái nhiều máu nhất và chém 10 nhát, mỗi nhát gấp 2 sát thương. Quái khác trong vòng nhận một phần tư.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; u.t = Math.max(u.t || 0, NHIP2.xong + 1.1); for (let i = 0; i < 10; i++) s.after(NHIP2.chem + i * NHIP2.gian, () => { const t = c.dead ? s.strongest() : c; if (t) s.hit(t, D * 2, u); near(s.alive(), p, NHIP2.r).forEach(e => e !== t && s.hit(e, D * .5, u)); }); } },
@@ -38,8 +40,8 @@ export const ULT = {
         run: (s, u, D, all, c) => { const l = Math.hypot(c.x - u.x, c.z - u.z) || 1, dx = (c.x - u.x) / l, dz = (c.z - u.z) / l; for (const e of all) { const k = (e.x - u.x) * dx + (e.z - u.z) * dz; if (k > -1 && Math.abs((e.x - u.x) * dz - (e.z - u.z) * dx) < 4) s.after(.4, () => s.hit(e, D * 10, u)); } } },
   27: { name: 'Khúc Hát Cuối Cùng', cd: 45, m: 2.5, tint: '#2c4f9c', desc: 'Phát 5 đợt sóng âm quanh mình với tầm gấp đôi, mỗi đợt gấp 2,5 sát thương.',
         run: (s, u, D) => { for (let i = 0; i < 5; i++) s.after(.3 + i * .5, () => near(s.alive(), u, u.s.range * 2).forEach(e => s.hit(e, D * 2.5, u))); } },
-  29: { name: 'Ác Mộng Tập Thể', cd: 50, m: 6, tint: '#3a0f5c', desc: 'Kéo cả vùng rộng vào cơn mơ: choáng 4 giây rồi gấp 6 sát thương.',
-        run: (s, u, D, all, c) => near(all, c, 15).forEach(e => { stun(e, 4); s.after(1.4, () => s.hit(e, D * 6, u)); }) },
+  29: { name: 'Ác Mộng Tập Thể', cd: 50, m: 6, tint: '#1c0838', don: NHIP29.trum, desc: 'Mở cổng mộng cảnh, trói mọi quái trong vùng rộng 4 giây (trùm 2 giây) rồi nổ gấp 6 sát thương, trúng cả quái bay.',
+        run: (s, u, D, all, c, at) => { const N = NHIP29, p = { x: at.x, z: at.z }; u.t = Math.max(u.t || 0, N.het + .1); s.after(N.trum, () => { const l = near(s.alive(), p, N.r); l.forEach(e => stun(e, 4)); s.emit('acMong', { u, ai: l.map(e => e.uid) }); }); s.after(N.no, () => near(s.alive(), p, N.r).forEach(e => s.hit(e, D * 6, u))); } },
   31: { name: 'Nguyệt Thực', cd: 60, m: 1.5, tint: '#08030f', desc: 'Bóng tối phủ cả bản đồ, mọi quái mất 1,5 lần sát thương mỗi giây trong 8 giây.', run: (s, u, D, all) => all.forEach(e => e.dots.set('ult31', { dps: D * 1.5, t: 8, u })) },
   32: { name: 'Mặt Trời Giáng Thế', cd: 60, m: 12, tint: '#ffb020', desc: 'Thả mặt trời xuống giữa đàn quái: gấp 12 sát thương ở tâm nổ, gấp 4 ở phần còn lại của bản đồ.',
         run: (s, u, D, all, c) => { const p = { x: c.x, z: c.z }; s.after(.9, () => s.alive().forEach(e => s.hit(e, D * (Math.hypot(e.x - p.x, e.z - p.z) < 14 ? 12 : 4), u))); } },

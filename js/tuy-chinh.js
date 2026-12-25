@@ -12,10 +12,12 @@ export const ANH = {
   9: 'assets/ava/09.webp',
   11: 'assets/ava/11.webp',
   13: 'assets/ava/13.webp',
+  16: 'assets/ava/16.webp',
   21: 'assets/ava/21.webp',
   22: 'assets/ava/22.webp',
   24: 'assets/ava/24.webp',
   28: 'assets/ava/28.webp',
+  29: 'assets/ava/29.webp',
   33: 'assets/ava/33.webp',
   34: 'assets/ava/34.webp',
 };
